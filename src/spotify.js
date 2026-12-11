@@ -1,38 +1,67 @@
-// Spotify Music Lounge & Personal-Tier Web API Client (OAuth 2.0 PKCE)
+// Spotify Full Interactive Music Player & Personal-Tier Web API Client (OAuth 2.0 PKCE)
 // Conforms strictly to Spotify Personal OpenAPI spec (open-api-schema-personal.yaml):
-// - Verified endpoints ONLY:
-//     GET /v1/me/player/currently-playing
-//     GET /v1/me/tracks (Liked Songs, limit <= 50)
-//     GET /v1/me/playlists (User Playlists, limit <= 50)
-//     GET /v1/playlists/{playlist_id}/items (User-owned Playlist Items)
-//     GET /v1/search (Catalog Search, limit <= 10 per type)
-// - Minimal scopes ONLY: user-read-currently-playing, user-library-read, playlist-read-private
-// - Handles 200, 204, 400, 401 (refresh + re-auth), 403 (allowlist / Premium / scopes),
-//   404 (Spotify editorial playlists), and 429 (QUOTA_EXCEEDED stop vs Retry-After)
-// - Short in-memory session cache only (never stores user library permanently)
+// - Verified Web API endpoints ONLY:
+//     GET  /v1/me/player
+//     PUT  /v1/me/player (transfer playback)
+//     GET  /v1/me/player/devices
+//     GET  /v1/me/player/currently-playing
+//     PUT  /v1/me/player/play
+//     PUT  /v1/me/player/pause
+//     POST /v1/me/player/next
+//     POST /v1/me/player/previous
+//     PUT  /v1/me/player/seek
+//     PUT  /v1/me/player/volume
+//     PUT  /v1/me/player/shuffle
+//     PUT  /v1/me/player/repeat
+//     GET  /v1/me/tracks (Liked Songs)
+//     GET  /v1/me/playlists (User Playlists)
+//     GET  /v1/playlists/{playlist_id}/items (User-owned Playlist Items)
+//     GET  /v1/search (Catalog Search, limit <= 10 per type)
+// - Plus official Spotify Web Playback SDK (https://sdk.scdn.co/spotify-player.js)
+//   for full-length in-browser streaming & manipulation (Premium users).
 import { db } from './firebase.js';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { getCurrentUser } from './auth.js';
 
 const REQUIRED_LIBRARY_SCOPES = ['user-library-read', 'playlist-read-private'];
-const SPOTIFY_SCOPES = ['user-read-currently-playing', ...REQUIRED_LIBRARY_SCOPES].join(' ');
+const REQUIRED_PLAYBACK_SCOPES = [
+  'streaming',
+  'user-read-email',
+  'user-read-private',
+  'user-read-playback-state',
+  'user-modify-playback-state'
+];
+const SPOTIFY_SCOPES = [
+  'user-read-currently-playing',
+  ...REQUIRED_LIBRARY_SCOPES,
+  ...REQUIRED_PLAYBACK_SCOPES
+].join(' ');
+
 const TOKEN_STORAGE_KEY = 'adam_lina_spotify_token';
 const VERIFIER_STORAGE_KEY = 'adam_lina_spotify_pkce_verifier';
 const CLIENT_ID_STORAGE_KEY = 'adam_lina_spotify_client_id';
 const POLL_INTERVAL_MS = 25000;
 const MAX_RATE_LIMIT_RETRIES = 2;
-const CACHE_TTL_MS = 3 * 60 * 1000; // 3-minute in-memory cache to respect Personal quotas
+const CACHE_TTL_MS = 3 * 60 * 1000;
 
 let roomUnsub = null;
 let nowPlayingPollTimer = null;
 let retryTimeout = null;
 let quotaExhausted = false;
-let consecutiveRateLimitRetries = 0;
 let lastPublishedTrackKey = null;
 let currentStatusCallback = null;
 let currentErrorCallback = null;
 
-// Short-lived in-memory response cache (cleared on disconnect / refresh)
+// Web Playback SDK state
+let sdkScriptPromise = null;
+let webPlayer = null;
+let webPlayerDeviceId = null;
+let webPlayerReady = false;
+let webPlayerState = null;
+let activeTargetDeviceId = null;
+let playerStateListeners = new Set();
+
+// Short-lived in-memory response cache (never stored permanently)
 const apiCache = new Map();
 
 function getCached(key) {
@@ -47,7 +76,6 @@ function getCached(key) {
 
 function setCached(key, value) {
   apiCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
-  // Keep memory footprint tiny
   if (apiCache.size > 40) {
     const oldestKey = apiCache.keys().next().value;
     apiCache.delete(oldestKey);
@@ -58,7 +86,7 @@ export function clearSpotifySessionCache() {
   apiCache.clear();
 }
 
-// ─── URL Parsing & Official Embed Helpers ───
+// ─── URL Parsing & Helpers ───
 export function parseSpotifyInput(raw) {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -95,7 +123,6 @@ export function formatTrackDuration(ms) {
   return `${min}:${sec < 10 ? '0' : ''}${sec}`;
 }
 
-// Public oEmbed lookup for display title & thumbnail when pasting raw Spotify URLs
 export async function fetchSpotifyMeta(spotifyUrl, fallbackType = 'track') {
   try {
     const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(spotifyUrl)}`);
@@ -150,6 +177,7 @@ export async function playSpotifyInRoom(parsed, meta = {}) {
       id: parsed.id,
       url: parsed.url,
       title: meta.title || `Spotify ${parsed.type}`,
+      artist: meta.artist || '',
       thumbnail: meta.thumbnail || '',
       startedBy: user.key,
       startedByName: user.name,
@@ -169,6 +197,7 @@ export async function addToSpotifyQueue(currentQueue, parsed, meta = {}) {
     id: parsed.id,
     url: parsed.url,
     title: meta.title || `Spotify ${parsed.type}`,
+    artist: meta.artist || '',
     thumbnail: meta.thumbnail || '',
     addedBy: user.key,
     addedByName: user.name,
@@ -298,7 +327,6 @@ export async function handleSpotifyRedirectIfPresent() {
     localStorage.removeItem(VERIFIER_STORAGE_KEY);
     clearSpotifySessionCache();
     quotaExhausted = false;
-    consecutiveRateLimitRetries = 0;
     return { handled: true, success: true };
   } catch (err) {
     return { handled: true, error: err.message };
@@ -330,22 +358,30 @@ export function isSpotifyLinked() {
   return Boolean(t && (t.accessToken || t.refreshToken));
 }
 
-export function hasSpotifyLibraryScopes() {
+function hasScopes(requiredList) {
   const t = getStoredToken();
   if (!t || !t.scope) return false;
   const granted = new Set(t.scope.split(/\s+/).filter(Boolean));
-  return REQUIRED_LIBRARY_SCOPES.every(s => granted.has(s));
+  return requiredList.every(s => granted.has(s));
+}
+
+export function hasSpotifyLibraryScopes() {
+  return hasScopes(REQUIRED_LIBRARY_SCOPES);
+}
+
+export function hasSpotifyPlaybackScopes() {
+  return hasScopes(REQUIRED_PLAYBACK_SCOPES);
 }
 
 export async function disconnectSpotifyAccount() {
   stopSpotifyNowPlayingSync();
+  destroySpotifyWebPlayer();
   localStorage.removeItem(TOKEN_STORAGE_KEY);
   sessionStorage.removeItem(VERIFIER_STORAGE_KEY);
   localStorage.removeItem(VERIFIER_STORAGE_KEY);
   clearSpotifySessionCache();
   lastPublishedTrackKey = null;
   quotaExhausted = false;
-  consecutiveRateLimitRetries = 0;
 
   const user = getCurrentUser();
   if (user) {
@@ -392,8 +428,11 @@ async function getValidAccessToken() {
   return await refreshAccessToken();
 }
 
-// ─── Unified Spotify Personal Web API Fetcher (handles 200/204/400/401/403/404/429) ───
-async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLimitRetries = 0, expectLibraryScope = false } = {}) {
+// ─── Unified Spotify Personal Web API Requester (GET / PUT / POST) ───
+async function spotifyPersonalRequest(
+  pathAndQuery,
+  { method = 'GET', body = undefined, allowAuthRetry = true, rateLimitRetries = 0, expectScopeGroup = '' } = {}
+) {
   if (quotaExhausted) {
     return {
       ok: false,
@@ -401,7 +440,7 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
         code: 429,
         reason: 'QUOTA_EXCEEDED',
         title: 'Spotify quota reached',
-        message: 'Personal app request quota was exceeded. Requests are paused until quota resets.'
+        message: 'Personal app request quota was exceeded. Requests are paused automatically.'
       }
     };
   }
@@ -420,11 +459,16 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
     };
   }
 
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const fetchOpts = { method, headers };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    fetchOpts.body = JSON.stringify(body);
+  }
+
   let res;
   try {
-    res = await fetch(`https://api.spotify.com/v1${pathAndQuery}`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
+    res = await fetch(`https://api.spotify.com/v1${pathAndQuery}`, fetchOpts);
   } catch {
     return {
       ok: false,
@@ -436,13 +480,17 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
     };
   }
 
-  if (res.status === 204) {
-    return { ok: true, status: 204, data: null };
+  if (res.status === 204 || res.status === 202) {
+    return { ok: true, status: res.status, data: null };
   }
 
-  if (res.status === 200) {
-    const data = await res.json();
-    return { ok: true, status: 200, data };
+  if (res.status >= 200 && res.status < 300) {
+    const text = await res.text();
+    let parsed = null;
+    if (text) {
+      try { parsed = JSON.parse(text); } catch { parsed = null; }
+    }
+    return { ok: true, status: res.status, data: parsed };
   }
 
   // 401: Unauthorized — refresh once; if refresh fails, clear tokens and request re-auth
@@ -450,7 +498,13 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
     if (allowAuthRetry) {
       const refreshed = await refreshAccessToken();
       if (refreshed) {
-        return spotifyPersonalGet(pathAndQuery, { allowAuthRetry: false, rateLimitRetries, expectLibraryScope });
+        return spotifyPersonalRequest(pathAndQuery, {
+          method,
+          body,
+          allowAuthRetry: false,
+          rateLimitRetries,
+          expectScopeGroup
+        });
       }
     }
     await disconnectSpotifyAccount();
@@ -465,30 +519,64 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
     };
   }
 
-  // 403: Forbidden — distinguish missing newly-added library scopes vs allowlist / Premium
+  // 403: Forbidden — distinguish missing scopes vs Premium requirement vs allowlist
   if (res.status === 403) {
-    const missingScopes = expectLibraryScope && !hasSpotifyLibraryScopes();
+    let errBody = null;
+    try { errBody = await res.json(); } catch { /* ignore */ }
+    const errReason = errBody?.error?.reason || '';
+    const missingLibrary = expectScopeGroup === 'library' && !hasSpotifyLibraryScopes();
+    const missingPlayback = expectScopeGroup === 'playback' && !hasSpotifyPlaybackScopes();
+
+    if (missingLibrary || missingPlayback) {
+      return {
+        ok: false,
+        error: {
+          code: 403,
+          needsScopes: true,
+          title: missingPlayback ? 'Full player permission needed' : 'Library permission needed',
+          message: missingPlayback
+            ? 'Reconnect Spotify once to enable Play, Pause, Seek, Next/Prev & Volume controls.'
+            : 'Reconnect Spotify once to approve Liked Songs and Playlists access.'
+        }
+      };
+    }
+
+    if (errReason === 'PREMIUM_REQUIRED' || expectScopeGroup === 'playback') {
+      return {
+        ok: false,
+        error: {
+          code: 403,
+          premiumRequired: true,
+          title: 'Spotify Premium required',
+          message: 'Controlling playback requires Spotify Premium (and your email on the app User Management allowlist).'
+        }
+      };
+    }
+
     return {
       ok: false,
       error: {
         code: 403,
-        needsScopes: missingScopes,
-        title: missingScopes ? 'Library permission needed' : 'Spotify access blocked (403)',
-        message: missingScopes
-          ? 'Reconnect Spotify once to approve Liked Songs and Playlists access.'
-          : 'Check that the app owner has Spotify Premium, your email is in User Management (max 5 users), and all scopes were approved.'
+        title: 'Spotify access blocked (403)',
+        message: 'Check that the app owner has Spotify Premium, your email is in User Management (max 5 users), and scopes were approved.'
       }
     };
   }
 
-  // 404: Not Found (e.g. Spotify-owned editorial playlist on /playlists/{id}/items)
+  // 404: Not Found (no active device OR Spotify editorial playlist)
   if (res.status === 404) {
+    let errBody = null;
+    try { errBody = await res.json(); } catch { /* ignore */ }
+    const isNoDevice = errBody?.error?.reason === 'NO_ACTIVE_DEVICE' || expectScopeGroup === 'playback';
     return {
       ok: false,
       error: {
         code: 404,
-        title: 'Unavailable in Personal Web API',
-        message: 'Spotify-owned editorial playlists cannot list tracks via Personal API — use Play Playlist to listen in the embed player.'
+        noActiveDevice: isNoDevice,
+        title: isNoDevice ? 'No active Spotify device' : 'Unavailable in Personal Web API',
+        message: isNoDevice
+          ? 'Wait a moment for the browser player to connect, or open Spotify on your phone/PC and pick it in Devices.'
+          : 'Spotify-owned editorial playlists cannot list tracks via Personal API — use Play to stream the playlist.'
       }
     };
   }
@@ -500,16 +588,16 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
       error: {
         code: 400,
         title: 'Invalid request',
-        message: 'Try a shorter or simpler search query.'
+        message: 'Spotify rejected that request. Check your query or active device.'
       }
     };
   }
 
   // 429: Too Many Requests — check body reason for QUOTA_EXCEEDED vs Retry-After
   if (res.status === 429) {
-    let body = null;
-    try { body = await res.json(); } catch { /* ignore */ }
-    const reason = body?.error?.reason || body?.reason || '';
+    let errBody = null;
+    try { errBody = await res.json(); } catch { /* ignore */ }
+    const reason = errBody?.error?.reason || errBody?.reason || '';
 
     if (reason === 'QUOTA_EXCEEDED') {
       quotaExhausted = true;
@@ -528,7 +616,13 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
     if (rateLimitRetries < MAX_RATE_LIMIT_RETRIES) {
       const retryAfterSec = Math.min(10, Math.max(2, parseInt(res.headers.get('Retry-After') || '3', 10) || 3));
       await new Promise(r => setTimeout(r, retryAfterSec * 1000));
-      return spotifyPersonalGet(pathAndQuery, { allowAuthRetry, rateLimitRetries: rateLimitRetries + 1, expectLibraryScope });
+      return spotifyPersonalRequest(pathAndQuery, {
+        method,
+        body,
+        allowAuthRetry,
+        rateLimitRetries: rateLimitRetries + 1,
+        expectScopeGroup
+      });
     }
 
     return {
@@ -549,6 +643,402 @@ async function spotifyPersonalGet(pathAndQuery, { allowAuthRetry = true, rateLim
       message: 'Spotify could not complete that request right now.'
     }
   };
+}
+
+// ─── Spotify Web Playback SDK (Full-Length In-Browser Player) ───
+function emitPlayerState(state) {
+  webPlayerState = state;
+  playerStateListeners.forEach(fn => {
+    try { fn(state); } catch { /* ignore */ }
+  });
+}
+
+export function onSpotifyPlayerStateChange(listener) {
+  playerStateListeners.add(listener);
+  if (webPlayerState) listener(webPlayerState);
+  return () => playerStateListeners.delete(listener);
+}
+
+export function getSpotifyWebPlayerInfo() {
+  return {
+    ready: webPlayerReady,
+    deviceId: webPlayerDeviceId,
+    activeTargetDeviceId: activeTargetDeviceId || webPlayerDeviceId,
+    state: webPlayerState
+  };
+}
+
+export function setActiveSpotifyDevice(deviceId) {
+  activeTargetDeviceId = deviceId || webPlayerDeviceId || null;
+}
+
+function loadSpotifyWebPlaybackSDK() {
+  if (window.Spotify?.Player) return Promise.resolve();
+  if (sdkScriptPromise) return sdkScriptPromise;
+
+  sdkScriptPromise = new Promise((resolve, reject) => {
+    const prevReady = window.onSpotifyWebPlaybackSDKReady;
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      if (typeof prevReady === 'function') prevReady();
+      resolve();
+    };
+    const script = document.createElement('script');
+    script.src = 'https://sdk.scdn.co/spotify-player.js';
+    script.async = true;
+    script.onerror = () => {
+      sdkScriptPromise = null;
+      reject(new Error('Could not load Spotify Web Playback SDK.'));
+    };
+    document.head.appendChild(script);
+  });
+  return sdkScriptPromise;
+}
+
+export async function initSpotifyWebPlayer({ onReady, onError } = {}) {
+  if (!isSpotifyLinked() || !hasSpotifyPlaybackScopes()) {
+    return { ready: false, reason: 'missing_scopes' };
+  }
+  if (webPlayer && webPlayerReady && webPlayerDeviceId) {
+    if (onReady) onReady(webPlayerDeviceId);
+    return { ready: true, deviceId: webPlayerDeviceId };
+  }
+
+  try {
+    await loadSpotifyWebPlaybackSDK();
+  } catch (err) {
+    if (onError) onError({ title: 'Web Player unavailable', message: err.message });
+    return { ready: false, reason: 'sdk_load_failed' };
+  }
+
+  if (webPlayer) {
+    try { webPlayer.disconnect(); } catch { /* ignore */ }
+    webPlayer = null;
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (!settled) { settled = true; resolve(val); }
+    };
+
+    webPlayer = new window.Spotify.Player({
+      name: "Adam & Lina's Space",
+      getOAuthToken: async (cb) => {
+        const token = await getValidAccessToken();
+        if (token) cb(token);
+      },
+      volume: 0.75
+    });
+
+    webPlayer.addListener('ready', ({ device_id }) => {
+      webPlayerDeviceId = device_id;
+      webPlayerReady = true;
+      if (!activeTargetDeviceId) activeTargetDeviceId = device_id;
+      if (onReady) onReady(device_id);
+      finish({ ready: true, deviceId: device_id });
+    });
+
+    webPlayer.addListener('not_ready', () => {
+      webPlayerReady = false;
+    });
+
+    webPlayer.addListener('initialization_error', ({ message }) => {
+      webPlayerReady = false;
+      if (onError) {
+        onError({
+          title: 'Browser playback unsupported',
+          message: `${message} (Mobile Safari doesn't support Spotify DRM streaming — use Spotify Connect device picker or the Embed fallback.)`
+        });
+      }
+      finish({ ready: false, reason: 'init_error' });
+    });
+
+    webPlayer.addListener('authentication_error', async ({ message }) => {
+      webPlayerReady = false;
+      const refreshed = await refreshAccessToken();
+      if (!refreshed && onError) {
+        onError({ title: 'Spotify auth error', message: message || 'Please reconnect your Spotify account.' });
+      }
+      finish({ ready: false, reason: 'auth_error' });
+    });
+
+    webPlayer.addListener('account_error', () => {
+      webPlayerReady = false;
+      if (onError) {
+        onError({
+          code: 403,
+          premiumRequired: true,
+          title: 'Spotify Premium required',
+          message: 'Full in-browser playback requires a Spotify Premium account. You can still use the Embed preview.'
+        });
+      }
+      finish({ ready: false, reason: 'account_error' });
+    });
+
+    webPlayer.addListener('player_state_changed', (sdkState) => {
+      if (!sdkState) {
+        emitPlayerState(null);
+        return;
+      }
+      const cur = sdkState.track_window?.current_track;
+      const normalized = {
+        source: 'sdk',
+        isPlaying: !sdkState.paused,
+        positionMs: sdkState.position || 0,
+        durationMs: sdkState.duration || cur?.duration_ms || 0,
+        shuffle: Boolean(sdkState.shuffle),
+        repeatMode: sdkState.repeat_mode === 2 ? 'track' : sdkState.repeat_mode === 1 ? 'context' : 'off',
+        updatedAt: Date.now(),
+        track: cur ? {
+          id: cur.id,
+          uri: cur.uri,
+          type: cur.type || 'track',
+          title: cur.name,
+          artist: (cur.artists || []).map(a => a.name).join(', '),
+          album: cur.album?.name || '',
+          thumbnail: cur.album?.images?.[0]?.url || cur.album?.images?.[1]?.url || '',
+          url: `https://open.spotify.com/${cur.type || 'track'}/${cur.id}`
+        } : null
+      };
+      emitPlayerState(normalized);
+
+      // Keep Firestore live presence synced immediately from SDK state without extra polling!
+      if (normalized.track && normalized.isPlaying) {
+        const presencePayload = {
+          isPlaying: true,
+          id: normalized.track.id,
+          type: normalized.track.type,
+          title: normalized.track.title,
+          artist: normalized.track.artist,
+          albumArt: normalized.track.thumbnail,
+          url: normalized.track.url
+        };
+        publishPresenceTrack(presencePayload);
+        if (currentStatusCallback) currentStatusCallback(presencePayload);
+      } else if (!normalized.isPlaying) {
+        publishPresenceTrack(null);
+        if (currentStatusCallback) currentStatusCallback(null);
+      }
+    });
+
+    webPlayer.connect();
+    // Safety timeout in case browser blocks EME/DRM silently
+    setTimeout(() => finish({ ready: webPlayerReady, deviceId: webPlayerDeviceId }), 8000);
+  });
+}
+
+export function destroySpotifyWebPlayer() {
+  if (webPlayer) {
+    try { webPlayer.disconnect(); } catch { /* ignore */ }
+    webPlayer = null;
+  }
+  webPlayerDeviceId = null;
+  webPlayerReady = false;
+  activeTargetDeviceId = null;
+  emitPlayerState(null);
+}
+
+export async function activateSpotifyAudioElement() {
+  if (webPlayer && typeof webPlayer.activateElement === 'function') {
+    try { await webPlayer.activateElement(); } catch { /* ignore */ }
+  }
+}
+
+// ─── Verified Personal Web API Playback Manipulation Controls ───
+function isUsingBrowserWebPlayer() {
+  return Boolean(webPlayer && webPlayerReady && webPlayerDeviceId && (!activeTargetDeviceId || activeTargetDeviceId === webPlayerDeviceId));
+}
+
+function getDeviceQuery() {
+  const dev = activeTargetDeviceId || webPlayerDeviceId;
+  return dev ? `?device_id=${encodeURIComponent(dev)}` : '';
+}
+
+export async function fetchSpotifyDevices() {
+  const res = await spotifyPersonalRequest('/me/player/devices', { expectScopeGroup: 'playback' });
+  if (!res.ok) return res;
+  return { ok: true, data: res.data?.devices || [] };
+}
+
+export async function fetchSpotifyPlaybackState() {
+  const res = await spotifyPersonalRequest('/me/player?additional_types=track,episode', { expectScopeGroup: 'playback' });
+  if (!res.ok) return res;
+  if (!res.data || res.status === 204) return { ok: true, data: null };
+
+  const d = res.data;
+  const item = d.item;
+  const isEpisode = d.currently_playing_type === 'episode';
+  const normalized = {
+    source: 'api',
+    isPlaying: Boolean(d.is_playing),
+    positionMs: d.progress_ms || 0,
+    durationMs: item?.duration_ms || 0,
+    shuffle: Boolean(d.shuffle_state),
+    repeatMode: d.repeat_state || 'off',
+    volumePercent: d.device?.volume_percent ?? null,
+    deviceId: d.device?.id || null,
+    deviceName: d.device?.name || '',
+    updatedAt: Date.now(),
+    track: item ? {
+      id: item.id,
+      uri: item.uri,
+      type: isEpisode ? 'episode' : 'track',
+      title: item.name,
+      artist: isEpisode
+        ? (item.show?.name || 'Spotify Podcast')
+        : (item.artists || []).map(a => a.name).join(', '),
+      album: item.album?.name || '',
+      thumbnail: isEpisode
+        ? (item.images?.[1]?.url || item.images?.[0]?.url || '')
+        : (item.album?.images?.[1]?.url || item.album?.images?.[0]?.url || ''),
+      url: item.external_urls?.spotify || `https://open.spotify.com/${isEpisode ? 'episode' : 'track'}/${item.id}`
+    } : null
+  };
+  emitPlayerState(normalized);
+  return { ok: true, data: normalized };
+}
+
+export async function transferSpotifyPlayback(deviceId, play = true) {
+  if (!deviceId) return { ok: false, error: { title: 'No device selected', message: 'Select a Spotify device first.' } };
+  activeTargetDeviceId = deviceId;
+  return spotifyPersonalRequest('/me/player', {
+    method: 'PUT',
+    body: { device_ids: [deviceId], play },
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function startFullSpotifyPlayback({ type, id, uris, positionMs = 0 } = {}) {
+  await activateSpotifyAudioElement();
+
+  // Ensure browser player is initialized if available
+  if (!webPlayerReady && !activeTargetDeviceId && hasSpotifyPlaybackScopes()) {
+    await initSpotifyWebPlayer();
+  }
+
+  const targetDevice = activeTargetDeviceId || webPlayerDeviceId;
+  let body = {};
+  if (Array.isArray(uris) && uris.length > 0) {
+    body = { uris, position_ms: Math.max(0, Math.floor(positionMs)) };
+  } else if (type === 'track' && id) {
+    body = { uris: [`spotify:track:${id}`], position_ms: Math.max(0, Math.floor(positionMs)) };
+  } else if ((type === 'album' || type === 'playlist') && id) {
+    body = { context_uri: `spotify:${type}:${id}`, position_ms: Math.max(0, Math.floor(positionMs)) };
+  } else if (type === 'episode' && id) {
+    body = { uris: [`spotify:episode:${id}`], position_ms: Math.max(0, Math.floor(positionMs)) };
+  }
+
+  const query = targetDevice ? `?device_id=${encodeURIComponent(targetDevice)}` : '';
+  let res = await spotifyPersonalRequest(`/me/player/play${query}`, {
+    method: 'PUT',
+    body,
+    expectScopeGroup: 'playback'
+  });
+
+  // If browser device wasn't active yet, transfer playback to it and retry once
+  if (!res.ok && res.error?.code === 404 && targetDevice) {
+    await transferSpotifyPlayback(targetDevice, false);
+    await new Promise(r => setTimeout(r, 350));
+    res = await spotifyPersonalRequest(`/me/player/play${query}`, {
+      method: 'PUT',
+      body,
+      expectScopeGroup: 'playback'
+    });
+  }
+
+  return res;
+}
+
+export async function toggleSpotifyPlayPause() {
+  await activateSpotifyAudioElement();
+  if (isUsingBrowserWebPlayer() && webPlayerState?.source === 'sdk') {
+    await webPlayer.togglePlay();
+    return { ok: true };
+  }
+
+  if (webPlayerState?.isPlaying) {
+    return spotifyPersonalRequest(`/me/player/pause${getDeviceQuery()}`, {
+      method: 'PUT',
+      expectScopeGroup: 'playback'
+    });
+  }
+  return spotifyPersonalRequest(`/me/player/play${getDeviceQuery()}`, {
+    method: 'PUT',
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function skipSpotifyNext() {
+  await activateSpotifyAudioElement();
+  if (isUsingBrowserWebPlayer() && webPlayerState?.source === 'sdk') {
+    await webPlayer.nextTrack();
+    return { ok: true };
+  }
+  return spotifyPersonalRequest(`/me/player/next${getDeviceQuery()}`, {
+    method: 'POST',
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function skipSpotifyPrevious() {
+  await activateSpotifyAudioElement();
+  if (isUsingBrowserWebPlayer() && webPlayerState?.source === 'sdk') {
+    await webPlayer.previousTrack();
+    return { ok: true };
+  }
+  return spotifyPersonalRequest(`/me/player/previous${getDeviceQuery()}`, {
+    method: 'POST',
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function seekSpotifyPosition(positionMs) {
+  const safeMs = Math.max(0, Math.floor(positionMs || 0));
+  if (isUsingBrowserWebPlayer() && webPlayerState?.source === 'sdk') {
+    await webPlayer.seek(safeMs);
+    return { ok: true };
+  }
+  const dev = activeTargetDeviceId || webPlayerDeviceId;
+  const devPart = dev ? `&device_id=${encodeURIComponent(dev)}` : '';
+  return spotifyPersonalRequest(`/me/player/seek?position_ms=${safeMs}${devPart}`, {
+    method: 'PUT',
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function setSpotifyVolume(volumePercent) {
+  const pct = Math.min(100, Math.max(0, Math.round(volumePercent)));
+  if (isUsingBrowserWebPlayer()) {
+    try {
+      await webPlayer.setVolume(pct / 100);
+      return { ok: true };
+    } catch { /* fallback to REST */ }
+  }
+  const dev = activeTargetDeviceId || webPlayerDeviceId;
+  const devPart = dev ? `&device_id=${encodeURIComponent(dev)}` : '';
+  return spotifyPersonalRequest(`/me/player/volume?volume_percent=${pct}${devPart}`, {
+    method: 'PUT',
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function setSpotifyShuffle(enabled) {
+  const dev = activeTargetDeviceId || webPlayerDeviceId;
+  const devPart = dev ? `&device_id=${encodeURIComponent(dev)}` : '';
+  return spotifyPersonalRequest(`/me/player/shuffle?state=${enabled ? 'true' : 'false'}${devPart}`, {
+    method: 'PUT',
+    expectScopeGroup: 'playback'
+  });
+}
+
+export async function setSpotifyRepeat(mode) {
+  const valid = ['off', 'context', 'track'].includes(mode) ? mode : 'off';
+  const dev = activeTargetDeviceId || webPlayerDeviceId;
+  const devPart = dev ? `&device_id=${encodeURIComponent(dev)}` : '';
+  return spotifyPersonalRequest(`/me/player/repeat?state=${valid}${devPart}`, {
+    method: 'PUT',
+    expectScopeGroup: 'playback'
+  });
 }
 
 // ─── Catalog Browse / Search (GET /v1/search — Personal API limit max 10) ───
@@ -616,7 +1106,7 @@ export async function searchSpotifyCatalog(rawQuery, filterType = 'all') {
     limit: '10'
   });
 
-  const res = await spotifyPersonalGet(`/search?${params.toString()}`);
+  const res = await spotifyPersonalRequest(`/search?${params.toString()}`);
   if (!res.ok) return res;
 
   const normalized = {
@@ -637,8 +1127,8 @@ export async function fetchMyLikedTracks(offset = 0, limit = 25, forceRefresh = 
     if (cached) return { ok: true, data: cached };
   }
 
-  const res = await spotifyPersonalGet(`/me/tracks?limit=${safeLimit}&offset=${offset}`, {
-    expectLibraryScope: true
+  const res = await spotifyPersonalRequest(`/me/tracks?limit=${safeLimit}&offset=${offset}`, {
+    expectScopeGroup: 'library'
   });
   if (!res.ok) return res;
 
@@ -669,8 +1159,8 @@ export async function fetchMyPlaylists(offset = 0, limit = 20, forceRefresh = fa
     if (cached) return { ok: true, data: cached };
   }
 
-  const res = await spotifyPersonalGet(`/me/playlists?limit=${safeLimit}&offset=${offset}`, {
-    expectLibraryScope: true
+  const res = await spotifyPersonalRequest(`/me/playlists?limit=${safeLimit}&offset=${offset}`, {
+    expectScopeGroup: 'library'
   });
   if (!res.ok) return res;
 
@@ -693,9 +1183,9 @@ export async function fetchPlaylistItems(playlistId, offset = 0, limit = 30) {
   const cached = getCached(cacheKey);
   if (cached) return { ok: true, data: cached };
 
-  const res = await spotifyPersonalGet(
+  const res = await spotifyPersonalRequest(
     `/playlists/${encodeURIComponent(playlistId)}/items?limit=${safeLimit}&offset=${offset}&additional_types=track`,
-    { expectLibraryScope: true }
+    { expectScopeGroup: 'library' }
   );
   if (!res.ok) return res;
 
@@ -733,7 +1223,12 @@ async function pollNowPlayingOnce(allowAuthRetry = true) {
   const user = getCurrentUser();
   if (!user) return;
 
-  const res = await spotifyPersonalGet('/me/player/currently-playing?additional_types=track,episode', {
+  // When the Web Playback SDK is actively streaming in this tab, player_state_changed handles live updates!
+  if (webPlayerReady && webPlayerState?.source === 'sdk' && webPlayerState?.isPlaying) {
+    return;
+  }
+
+  const res = await spotifyPersonalRequest('/me/player/currently-playing?additional_types=track,episode', {
     allowAuthRetry
   });
 
@@ -746,8 +1241,6 @@ async function pollNowPlayingOnce(allowAuthRetry = true) {
     }
     return;
   }
-
-  consecutiveRateLimitRetries = 0;
 
   if (res.status === 204 || !res.data) {
     await publishPresenceTrack(null);
@@ -784,7 +1277,6 @@ export function startSpotifyNowPlayingSync(onUpdate, onError) {
   currentStatusCallback = onUpdate || null;
   currentErrorCallback = onError || null;
   quotaExhausted = false;
-  consecutiveRateLimitRetries = 0;
 
   pollNowPlayingOnce(true);
   nowPlayingPollTimer = setInterval(() => pollNowPlayingOnce(true), POLL_INTERVAL_MS);
