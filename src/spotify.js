@@ -141,6 +141,9 @@ export async function fetchSpotifyMeta(spotifyUrl, fallbackType = 'track') {
 }
 
 // ─── Shared Firestore Spotify Music Room (room/spotify) ───
+let lastRoomStateSyncKey = '';
+let lastRoomStateSyncAt = 0;
+
 export function watchSpotifyRoom(callback) {
   if (roomUnsub) {
     roomUnsub();
@@ -155,7 +158,12 @@ export function watchSpotifyRoom(callback) {
     callback({
       current: data.current || null,
       queue: Array.isArray(data.queue) ? data.queue : [],
-      clientId: data.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || ''
+      clientId: data.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '',
+      hostKey: data.hostKey || '',
+      hostName: data.hostName || '',
+      sharedLiked: Array.isArray(data.sharedLiked) ? data.sharedLiked : [],
+      sharedPlaylists: Array.isArray(data.sharedPlaylists) ? data.sharedPlaylists : [],
+      remoteCommand: data.remoteCommand || null
     });
   });
 
@@ -167,22 +175,155 @@ export function watchSpotifyRoom(callback) {
   };
 }
 
+export async function publishSharedRoomLibrary({ liked, playlists } = {}) {
+  const user = getCurrentUser();
+  if (!user) return;
+  const patch = {
+    hostKey: user.key,
+    hostName: user.name,
+    updatedAt: serverTimestamp()
+  };
+  if (Array.isArray(liked)) {
+    patch.sharedLiked = liked.slice(0, 30).map(t => ({
+      type: 'track',
+      id: t.id,
+      title: t.title,
+      artist: t.artist || '',
+      album: t.album || '',
+      thumbnail: t.thumbnail || '',
+      durationMs: t.durationMs || 0,
+      url: t.url
+    }));
+  }
+  if (Array.isArray(playlists)) {
+    patch.sharedPlaylists = playlists.slice(0, 16).map(p => ({
+      type: 'playlist',
+      id: p.id,
+      title: p.title,
+      artist: p.artist || '',
+      thumbnail: p.thumbnail || '',
+      trackCount: p.trackCount ?? null,
+      url: p.url
+    }));
+  }
+  try {
+    await setDoc(doc(db, 'room', 'spotify'), patch, { merge: true });
+  } catch { /* ignore */ }
+}
+
+export async function sendRoomRemoteCommand(action, payload = {}) {
+  const user = getCurrentUser();
+  if (!user || !action) return;
+  try {
+    await setDoc(doc(db, 'room', 'spotify'), {
+      remoteCommand: {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        action,
+        ...payload,
+        by: user.key,
+        byName: user.name,
+        ts: Date.now()
+      }
+    }, { merge: true });
+  } catch { /* ignore */ }
+}
+
+async function syncHostPlaybackToRoom(normalized) {
+  const user = getCurrentUser();
+  if (!user || !normalized?.track?.id) return;
+
+  const key = `${normalized.track.id}:${normalized.isPlaying}:${Math.floor((normalized.positionMs || 0) / 3000)}`;
+  const now = Date.now();
+  if (key === lastRoomStateSyncKey && (now - lastRoomStateSyncAt) < 2500) return;
+  lastRoomStateSyncKey = key;
+  lastRoomStateSyncAt = now;
+
+  try {
+    await setDoc(doc(db, 'room', 'spotify'), {
+      hostKey: user.key,
+      hostName: user.name,
+      current: {
+        type: normalized.track.type || 'track',
+        id: normalized.track.id,
+        url: normalized.track.url,
+        title: normalized.track.title,
+        artist: normalized.track.artist || '',
+        thumbnail: normalized.track.thumbnail || '',
+        durationMs: normalized.durationMs || 0,
+        positionMs: normalized.positionMs || 0,
+        isPlaying: Boolean(normalized.isPlaying),
+        syncedAt: now,
+        startedBy: user.key,
+        startedByName: user.name,
+        startedAt: now
+      },
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch { /* ignore */ }
+}
+
+// Zero-login public catalog search (iTunes Search API) so unlinked guests can browse & play without any email/login
+export async function searchPublicMusicCatalog(rawQuery) {
+  const q = (rawQuery || '').trim().slice(0, 120);
+  if (!q) return { ok: true, data: { tracks: [], albums: [], playlists: [] } };
+
+  const cacheKey = `public_search:${q.toLowerCase()}`;
+  const cached = getCached(cacheKey);
+  if (cached) return { ok: true, data: cached };
+
+  try {
+    const res = await fetch(`https://itunes.apple.com/search?media=music&entity=song&limit=14&term=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error('Search unavailable');
+    const data = await res.json();
+    const tracks = (data.results || [])
+      .filter(r => r.trackId && r.trackName)
+      .map(r => ({
+        type: 'track',
+        source: 'public',
+        id: `pub_${r.trackId}`,
+        title: r.trackName,
+        artist: r.artistName || '',
+        album: r.collectionName || '',
+        thumbnail: (r.artworkUrl100 || '').replace('100x100', '400x400'),
+        durationMs: r.trackTimeMillis || 30000,
+        previewUrl: r.previewUrl || '',
+        url: r.trackViewUrl || ''
+      }));
+    const payload = { tracks, albums: [], playlists: [] };
+    setCached(cacheKey, payload);
+    return { ok: true, data: payload };
+  } catch {
+    return {
+      ok: false,
+      error: { title: 'Search unavailable', message: 'Could not reach the music catalog right now.' }
+    };
+  }
+}
+
 export async function playSpotifyInRoom(parsed, meta = {}) {
   const user = getCurrentUser();
   if (!user || !parsed) return;
 
+  const currentPayload = {
+    type: parsed.type,
+    id: parsed.id,
+    url: parsed.url || '',
+    source: meta.source || 'spotify',
+    previewUrl: meta.previewUrl || '',
+    title: meta.title || `Spotify ${parsed.type}`,
+    artist: meta.artist || '',
+    thumbnail: meta.thumbnail || '',
+    durationMs: meta.durationMs || 0,
+    positionMs: 0,
+    isPlaying: true,
+    syncedAt: Date.now(),
+    startedBy: user.key,
+    startedByName: user.name,
+    startedAt: Date.now()
+  };
+
   await setDoc(doc(db, 'room', 'spotify'), {
-    current: {
-      type: parsed.type,
-      id: parsed.id,
-      url: parsed.url,
-      title: meta.title || `Spotify ${parsed.type}`,
-      artist: meta.artist || '',
-      thumbnail: meta.thumbnail || '',
-      startedBy: user.key,
-      startedByName: user.name,
-      startedAt: Date.now()
-    },
+    current: currentPayload,
     updatedAt: serverTimestamp()
   }, { merge: true });
 }
@@ -388,6 +529,12 @@ export async function disconnectSpotifyAccount() {
     try {
       await setDoc(doc(db, 'presence', user.key), {
         spotifyNowPlaying: null
+      }, { merge: true });
+      await setDoc(doc(db, 'room', 'spotify'), {
+        hostKey: '',
+        hostName: '',
+        sharedLiked: [],
+        sharedPlaylists: []
       }, { merge: true });
     } catch { /* ignore */ }
   }
@@ -801,6 +948,7 @@ export async function initSpotifyWebPlayer({ onReady, onError } = {}) {
         } : null
       };
       emitPlayerState(normalized);
+      syncHostPlaybackToRoom(normalized);
 
       // Keep Firestore live presence synced immediately from SDK state without extra polling!
       if (normalized.track && normalized.isPlaying) {
