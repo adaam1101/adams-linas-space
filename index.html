@@ -117,7 +117,7 @@
           <h1 class="room-title">adam<span>&amp;</span>lina</h1>
         </div>
 
-        <!-- 2-PAGE NAVIGATION PILL: OUR SPACE (Home + Pics + Chat) | CINEMA (Watch + Live Chat) -->
+        <!-- 3-PAGE NAVIGATION PILL: OUR SPACE | CINEMA | MUSIC -->
         <div class="page-switcher" role="tablist" aria-label="Main pages">
           <button type="button" class="page-switch-btn active" id="nav-page-home" data-page="home" role="tab" aria-selected="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -126,6 +126,10 @@
           <button type="button" class="page-switch-btn" id="nav-page-cinema" data-page="cinema" role="tab" aria-selected="false">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             <span>Cinema</span>
+          </button>
+          <button type="button" class="page-switch-btn" id="nav-page-music" data-page="music" role="tab" aria-selected="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14.5c2.5-1 5.5-1 8 .5"/><path d="M7.5 11.5c3-1.2 6.5-1.2 9.5.5"/><path d="M7 8.5c3.5-1.2 7.5-1.2 11 .5"/></svg>
+            <span>Music</span>
           </button>
         </div>
       </div>
@@ -269,7 +273,11 @@
             <div class="home-hero-actions">
               <button type="button" class="btn-hero-primary" id="btn-enter-cinema">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                <span>Open Cinema &amp; Watch</span>
+                <span>Open Cinema</span>
+              </button>
+              <button type="button" class="btn-hero-secondary" id="btn-enter-music">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                <span>Music Lounge</span>
               </button>
               <button type="button" class="btn-hero-secondary" id="btn-scroll-to-chat">
                 <span>Scroll to Chat</span>
@@ -382,10 +390,6 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             <span>Watch</span>
           </button>
-          <button type="button" class="rail-btn" data-source="spotify" id="src-spotify">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14.5c2.5-1 5.5-1 8 .5"/><path d="M7.5 11.5c3-1.2 6.5-1.2 9.5.5"/><path d="M7 8.5c3.5-1.2 7.5-1.2 11 .5"/></svg>
-            <span>Music</span>
-          </button>
           <button type="button" class="rail-btn" data-source="netflix" id="src-netflix">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
             <span>Netflix</span>
@@ -443,87 +447,6 @@
               <button type="button" class="btn-close-inline" id="btn-close-queue">&times;</button>
             </div>
             <div class="queue-strip" id="queue-strip"></div>
-          </div>
-
-          <!-- SPOTIFY MUSIC ROOM PANEL -->
-          <div class="spotify-panel hidden panel-enter" id="spotify-panel">
-            <div class="spotify-container glass-card">
-              <div class="spotify-header">
-                <div>
-                  <div class="panel-eyebrow">Spotify Music Room</div>
-                  <h2 class="panel-heading-sm">Listen Together &amp; Shared Playlist Queue</h2>
-                </div>
-                <button type="button" class="btn-spotify-connect" id="btn-toggle-spotify-connect">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14.5c2.5-1 5.5-1 8 .5"/><path d="M7.5 11.5c3-1.2 6.5-1.2 9.5.5"/></svg>
-                  <span id="spotify-connect-btn-text">Link Spotify</span>
-                </button>
-              </div>
-
-              <!-- Optional OAuth PKCE Connect Drawer (Personal App Tier) -->
-              <div class="spotify-oauth-card hidden" id="spotify-oauth-card">
-                <div class="spotify-oauth-top">
-                  <div>
-                    <div class="oauth-title">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-                      <span>Link Personal Spotify App (PKCE)</span>
-                    </div>
-                    <p class="oauth-desc">
-                      1. Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer" class="chat-link">Spotify Dashboard</a>, select your Personal app, and add Redirect URI <code id="spotify-redirect-uri">https://adam-lina.web.app/</code> in Settings.<br/>
-                      2. Under <strong>User Management</strong>, add both your &amp; Lina's Spotify emails (app owner must have Spotify Premium).<br/>
-                      3. Paste only the public <strong>Client ID</strong> below (no Client Secret needed).
-                    </p>
-                  </div>
-                </div>
-                <div class="spotify-oauth-form">
-                  <input type="text" id="spotify-client-id-input" class="url-input" placeholder="Spotify Client ID…" autocomplete="off" />
-                  <button type="button" class="btn-spotify-action" id="btn-spotify-auth">Connect Account</button>
-                  <button type="button" class="btn-ghost-sm hidden" id="btn-spotify-disconnect">Disconnect</button>
-                </div>
-                <div class="spotify-live-banner hidden" id="spotify-self-live-banner">
-                  <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-                  <span id="spotify-self-live-text">Connected — listening live</span>
-                </div>
-                <div class="spotify-error-banner hidden" id="spotify-error-banner"></div>
-              </div>
-
-              <!-- Paste Spotify URL Bar -->
-              <div class="spotify-input-row">
-                <input type="text" id="spotify-url-input" class="url-input" placeholder="Paste any Spotify track, album, or playlist link…" />
-                <button type="button" class="btn-load" id="btn-spotify-play">Play</button>
-                <button type="button" class="btn-ghost-sm" id="btn-spotify-queue">+ Queue</button>
-              </div>
-
-              <!-- Synced Spotify Embed Stage -->
-              <div class="spotify-stage" id="spotify-stage">
-                <div class="spotify-empty" id="spotify-empty">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14.5c2.5-1 5.5-1 8 .5"/><path d="M7.5 11.5c3-1.2 6.5-1.2 9.5.5"/><path d="M7 8.5c3.5-1.2 7.5-1.2 11 .5"/></svg>
-                  <p>Paste a Spotify song or playlist link above to play it in sync for both of you.</p>
-                </div>
-                <div class="spotify-active-wrap hidden" id="spotify-active-wrap">
-                  <div class="spotify-now-meta">
-                    <span class="spotify-now-title" id="spotify-room-title">Now Playing</span>
-                    <div class="spotify-meta-right">
-                      <span class="spotify-now-by" id="spotify-room-by"></span>
-                      <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" class="spotify-attr-link" id="spotify-room-open-link">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-                        <span>Spotify</span>
-                      </a>
-                    </div>
-                  </div>
-                  <iframe id="spotify-embed-iframe" class="spotify-embed" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-                </div>
-              </div>
-
-              <!-- Shared Spotify Queue -->
-              <div class="spotify-queue-section">
-                <div class="queue-header">
-                  <span class="queue-title">Shared Queue <span class="mini-count" id="spotify-queue-count">0</span></span>
-                </div>
-                <div class="spotify-queue-list" id="spotify-queue-list">
-                  <div class="spotify-queue-empty">Queue is empty — add tracks or playlists to line up your night.</div>
-                </div>
-              </div>
-            </div>
           </div>
 
           <div class="netflix-panel hidden panel-enter" id="netflix-panel">
@@ -822,6 +745,178 @@
           </aside>
         </div>
       </main>
+    </div>
+
+    <!-- ============================================================
+         PAGE 3: DEDICATED MUSIC LOUNGE — BROWSE, LIKED SONGS, PLAYLISTS & CHAT
+         ============================================================ -->
+    <div class="music-page hidden" id="page-music">
+      <!-- MOBILE VIEW SWITCHER (Music page) -->
+      <div class="mobile-view-bar" id="music-mobile-view-bar">
+        <button type="button" class="mobile-view-btn" data-music-view="stage">Music</button>
+        <button type="button" class="mobile-view-btn active" data-music-view="split">Split</button>
+        <button type="button" class="mobile-view-btn" data-music-view="chat">
+          Chat <span class="mobile-unread-badge hidden" id="music-unread-badge">0</span>
+        </button>
+      </div>
+
+      <div class="music-body" id="music-body" data-mobile-view="split">
+        <div class="music-stage-col">
+          <!-- TOP HEADER BAR -->
+          <div class="music-page-header glass-card">
+            <div class="music-header-title-wrap">
+              <div class="panel-eyebrow">
+                <svg class="spotify-logo-inline" width="12" height="12" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                <span>Spotify Music Lounge</span>
+              </div>
+              <h2 class="music-page-heading">Browse Music, Liked Songs &amp; Shared Queue</h2>
+            </div>
+            <button type="button" class="btn-spotify-connect" id="btn-toggle-spotify-connect">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+              <span id="spotify-connect-btn-text">Link Spotify</span>
+            </button>
+          </div>
+
+          <!-- COLLAPSIBLE OAUTH PKCE DRAWER (Personal App Tier) -->
+          <div class="spotify-oauth-card hidden" id="spotify-oauth-card">
+            <div class="spotify-oauth-top">
+              <div>
+                <div class="oauth-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                  <span>Personal Spotify App (OAuth PKCE)</span>
+                </div>
+                <p class="oauth-desc">
+                  1. Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Dashboard</a>, select your Personal app, and add Redirect URI <code id="spotify-redirect-uri">https://adam-lina.web.app/</code> in Settings.<br/>
+                  2. Under <strong>User Management</strong>, add your &amp; Lina's Spotify emails (max 5 users; app owner needs Spotify Premium).<br/>
+                  3. Paste only the public <strong>Client ID</strong> below (no Client Secret needed).
+                </p>
+              </div>
+            </div>
+            <div class="spotify-oauth-form">
+              <input type="text" id="spotify-client-id-input" class="url-input" placeholder="Spotify Client ID…" autocomplete="off" />
+              <button type="button" class="btn-spotify-action" id="btn-spotify-auth">Connect Account</button>
+              <button type="button" class="btn-ghost-sm hidden" id="btn-spotify-disconnect">Disconnect</button>
+            </div>
+            <div class="spotify-live-banner hidden" id="spotify-self-live-banner">
+              <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span id="spotify-self-live-text">Connected — listening live</span>
+            </div>
+            <div class="spotify-error-banner hidden" id="spotify-error-banner"></div>
+          </div>
+
+          <!-- PINNED SHARED PLAYER STAGE + QUICK LINK BAR -->
+          <div class="music-player-card glass-card">
+            <div class="spotify-stage" id="spotify-stage">
+              <div class="spotify-empty" id="spotify-empty">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                <p>Pick a song from Browse or Liked Songs below, or paste a Spotify link to play together.</p>
+              </div>
+              <div class="spotify-active-wrap hidden" id="spotify-active-wrap">
+                <div class="spotify-now-meta">
+                  <span class="spotify-now-title" id="spotify-room-title">Now Playing</span>
+                  <div class="spotify-meta-right">
+                    <span class="spotify-now-by" id="spotify-room-by"></span>
+                    <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" class="spotify-attr-link" id="spotify-room-open-link">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                      <span>Open on Spotify</span>
+                    </a>
+                  </div>
+                </div>
+                <iframe id="spotify-embed-iframe" class="spotify-embed" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+              </div>
+            </div>
+
+            <div class="spotify-input-row">
+              <input type="text" id="spotify-url-input" class="url-input" placeholder="Paste any Spotify track, album, or playlist link…" />
+              <button type="button" class="btn-load" id="btn-spotify-play">Play</button>
+              <button type="button" class="btn-ghost-sm" id="btn-spotify-queue">+ Queue</button>
+            </div>
+          </div>
+
+          <!-- MUSIC BROWSER: BROWSE / LIKED SONGS / PLAYLISTS / SHARED QUEUE -->
+          <div class="music-browser-card glass-card">
+            <div class="music-browser-tabs" id="music-browser-tabs" role="tablist">
+              <button type="button" class="music-tab-btn active" data-music-tab="browse" role="tab" aria-selected="true">Browse</button>
+              <button type="button" class="music-tab-btn" data-music-tab="liked" role="tab" aria-selected="false">
+                Liked Songs <span class="mini-count hidden" id="liked-total-badge">0</span>
+              </button>
+              <button type="button" class="music-tab-btn" data-music-tab="playlists" role="tab" aria-selected="false">Playlists</button>
+              <button type="button" class="music-tab-btn" data-music-tab="queue" role="tab" aria-selected="false">
+                Shared Queue <span class="mini-count" id="spotify-queue-count">0</span>
+              </button>
+            </div>
+
+            <!-- TAB 1: BROWSE & SEARCH SPOTIFY -->
+            <div class="music-tab-pane" id="music-pane-browse">
+              <form class="music-search-bar" id="music-search-form">
+                <input type="text" id="music-search-input" class="url-input" placeholder="Search Spotify songs, artists, albums, or playlists…" autocomplete="off" />
+                <button type="submit" class="btn-spotify-action" id="btn-music-search">Search</button>
+              </form>
+
+              <div class="music-filter-row" id="music-search-type-filters">
+                <button type="button" class="filter-chip active" data-search-type="all">All</button>
+                <button type="button" class="filter-chip" data-search-type="track">Tracks</button>
+                <button type="button" class="filter-chip" data-search-type="album">Albums</button>
+                <button type="button" class="filter-chip" data-search-type="playlist">Playlists</button>
+              </div>
+
+              <div class="music-vibe-chips" id="music-vibe-chips">
+                <button type="button" class="vibe-chip" data-query="late night r&b">Late Night R&amp;B</button>
+                <button type="button" class="vibe-chip" data-query="lofi chill beats">Lo-Fi Chill</button>
+                <button type="button" class="vibe-chip" data-query="arabic chill">Arabic Chill</button>
+                <button type="button" class="vibe-chip" data-query="acoustic love">Acoustic Love</button>
+                <button type="button" class="vibe-chip" data-query="dream pop indie">Dream Pop</button>
+                <button type="button" class="vibe-chip" data-query="cinema soundtrack">Cinema Scores</button>
+              </div>
+
+              <div class="music-results-list" id="music-browse-results">
+                <div class="music-state-box">
+                  <p>Search any artist, song, album, or tap a vibe above to browse Spotify together.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: MY LIKED SONGS -->
+            <div class="music-tab-pane hidden" id="music-pane-liked">
+              <div class="music-sub-toolbar">
+                <input type="text" id="liked-filter-input" class="url-input" placeholder="Filter your loaded liked songs…" autocomplete="off" />
+                <button type="button" class="btn-ghost-sm" id="btn-refresh-liked">Refresh</button>
+              </div>
+              <div class="music-results-list" id="music-liked-results">
+                <div class="music-state-box">
+                  <p>Loading your Liked Songs…</p>
+                </div>
+              </div>
+              <div class="music-load-more-wrap hidden" id="liked-load-more-wrap">
+                <button type="button" class="btn-ghost-sm" id="btn-liked-load-more">Load More Liked Songs</button>
+              </div>
+            </div>
+
+            <!-- TAB 3: MY PLAYLISTS -->
+            <div class="music-tab-pane hidden" id="music-pane-playlists">
+              <div class="music-sub-toolbar">
+                <span class="music-sub-label" id="playlists-heading-label">Your Spotify Playlists</span>
+                <div class="music-sub-actions">
+                  <button type="button" class="btn-ghost-sm hidden" id="btn-playlists-back">← All Playlists</button>
+                  <button type="button" class="btn-ghost-sm" id="btn-refresh-playlists">Refresh</button>
+                </div>
+              </div>
+              <div class="music-playlists-grid" id="music-playlists-grid"></div>
+              <div class="music-results-list hidden" id="music-playlist-tracks"></div>
+            </div>
+
+            <!-- TAB 4: SHARED QUEUE -->
+            <div class="music-tab-pane hidden" id="music-pane-queue">
+              <div class="spotify-queue-list" id="spotify-queue-list">
+                <div class="spotify-queue-empty">Queue is empty — tap + Queue on any song or playlist.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE CHAT DOCK ON MUSIC PAGE -->
+        <div class="music-chat-dock" id="music-chat-dock"></div>
+      </div>
     </div>
   </section>
 
