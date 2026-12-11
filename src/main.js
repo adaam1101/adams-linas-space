@@ -2462,6 +2462,7 @@ function renderInteractivePlayerDeck() {
   const artImg = document.getElementById('deck-track-art');
   const artFallback = document.getElementById('deck-art-fallback');
   const artWrap = document.getElementById('deck-art-wrap');
+  const artAmbient = document.getElementById('deck-art-ambient');
   const titleEl = document.getElementById('spotify-room-title');
   const artistEl = document.getElementById('spotify-room-by');
   const badgeEl = document.getElementById('player-device-badge');
@@ -2498,10 +2499,24 @@ function renderInteractivePlayerDeck() {
     artImg.src = displayTrack.thumbnail;
     artImg.classList.remove('hidden');
     artFallback?.classList.add('hidden');
+    if (artAmbient) {
+      artAmbient.style.backgroundImage = `url("${displayTrack.thumbnail}")`;
+      artAmbient.style.opacity = isPlaying ? '0.32' : '0.18';
+    }
   } else {
     artImg?.classList.add('hidden');
     artFallback?.classList.remove('hidden');
+    if (artAmbient) {
+      artAmbient.style.backgroundImage = 'none';
+      artAmbient.style.opacity = '0';
+    }
   }
+
+  // Highlight active playing track in visible track rows
+  const activeTrackId = displayTrack?.id || '';
+  document.querySelectorAll('.music-track-row[data-track-id]').forEach(el => {
+    el.classList.toggle('is-active-track', Boolean(activeTrackId && el.dataset.trackId === activeTrackId));
+  });
 
   artWrap?.classList.toggle('is-playing', isPlaying);
   dotEl?.classList.toggle('is-live', isPlaying || info.ready);
@@ -2589,7 +2604,9 @@ function renderMusicConnectPrompt(container, { title, desc, buttonLabel = 'Conne
 
 function createSpotifyTrackRow(item, contextTracks = null) {
   const row = document.createElement('div');
-  row.className = 'music-track-row';
+  const activeId = livePlayerState?.track?.id || currentSpotifyRoom.current?.id || '';
+  row.className = `music-track-row ${activeId && activeId === item.id ? 'is-active-track' : ''}`;
+  row.dataset.trackId = item.id || '';
   const badge = item.type === 'track'
     ? (item.durationMs ? formatTrackDuration(item.durationMs) : 'Track')
     : item.type === 'album'
@@ -2609,8 +2626,7 @@ function createSpotifyTrackRow(item, contextTracks = null) {
     </div>
     <span class="music-row-meta">${escapeText(badge)}</span>
     <div class="music-row-actions">
-      <button type="button" class="music-act-btn play-btn" title="Play full song">Play</button>
-      <button type="button" class="music-act-btn queue-btn" title="Add to Shared Queue">+ Queue</button>
+      <button type="button" class="music-act-btn queue-btn" title="Add to Shared Queue">+</button>
       <a href="${escapeText(item.url)}" target="_blank" rel="noopener noreferrer" class="music-act-btn open-sp-btn" title="Open on Spotify">${SPOTIFY_ICON_SVG}</a>
     </div>
   `;
@@ -2626,7 +2642,10 @@ function createSpotifyTrackRow(item, contextTracks = null) {
     await playSpotifyEverywhere(item, { uris });
   };
 
-  row.querySelector('.play-btn')?.addEventListener('click', (e) => { e.stopPropagation(); doPlay(); });
+  row.addEventListener('click', (e) => {
+    if (e.target.closest('.queue-btn') || e.target.closest('.open-sp-btn')) return;
+    doPlay();
+  });
   row.querySelector('.music-art-play-overlay')?.addEventListener('click', (e) => { e.stopPropagation(); doPlay(); });
   row.querySelector('.queue-btn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
@@ -3032,6 +3051,13 @@ function wireSpotifyControls() {
   });
 
   // Full Interactive Player Deck Controls
+  document.getElementById('btn-toggle-url-bar')?.addEventListener('click', () => {
+    const drawer = document.getElementById('spotify-url-drawer');
+    if (!drawer) return;
+    const isNowHidden = drawer.classList.toggle('hidden');
+    if (!isNowHidden) document.getElementById('spotify-url-input')?.focus();
+  });
+
   document.getElementById('btn-enable-full-player')?.addEventListener('click', () => triggerSpotifyReconnect());
 
   document.getElementById('btn-toggle-embed-fallback')?.addEventListener('click', (e) => {

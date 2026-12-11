@@ -762,103 +762,122 @@
 
       <div class="music-body" id="music-body" data-mobile-view="split">
         <div class="music-stage-col">
-          <!-- TOP HEADER BAR -->
-          <div class="music-page-header glass-card">
-            <div class="music-header-title-wrap">
-              <div class="panel-eyebrow">
-                <svg class="spotify-logo-inline" width="12" height="12" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-                <span>Spotify Music Lounge</span>
+          <div class="music-vertical-stack">
+            <!-- 1. MINIMAL TOP UTILITY BAR -->
+            <div class="music-topbar">
+              <div class="music-topbar-brand">
+                <svg class="spotify-logo-inline" width="16" height="16" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                <span class="music-topbar-title">Music Lounge</span>
               </div>
-              <h2 class="music-page-heading">Browse Music, Liked Songs &amp; Shared Queue</h2>
+              <div class="music-topbar-actions">
+                <button type="button" class="btn-ghost-sm" id="btn-toggle-url-bar" title="Paste a Spotify URL">+ Link</button>
+                <button type="button" class="btn-spotify-connect" id="btn-toggle-spotify-connect">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                  <span id="spotify-connect-btn-text">Link Spotify</span>
+                </button>
+              </div>
             </div>
-            <button type="button" class="btn-spotify-connect" id="btn-toggle-spotify-connect">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-              <span id="spotify-connect-btn-text">Link Spotify</span>
-            </button>
-          </div>
 
-          <!-- COLLAPSIBLE OAUTH PKCE DRAWER (Personal App Tier) -->
-          <div class="spotify-oauth-card hidden" id="spotify-oauth-card">
-            <div class="spotify-oauth-top">
-              <div>
-                <div class="oauth-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-                  <span>Personal Spotify App (OAuth PKCE)</span>
+            <!-- COLLAPSIBLE PASTE-LINK DRAWER -->
+            <div class="spotify-url-drawer glass-card hidden" id="spotify-url-drawer">
+              <div class="spotify-input-row">
+                <input type="text" id="spotify-url-input" class="url-input" placeholder="Paste any Spotify track, album, or playlist link…" />
+                <button type="button" class="btn-load" id="btn-spotify-play">Play</button>
+                <button type="button" class="btn-ghost-sm" id="btn-spotify-queue">+ Queue</button>
+              </div>
+            </div>
+
+            <!-- COLLAPSIBLE OAUTH PKCE DRAWER (Personal App Tier) -->
+            <div class="spotify-oauth-card hidden" id="spotify-oauth-card">
+              <div class="spotify-oauth-top">
+                <div>
+                  <div class="oauth-title">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                    <span>Personal Spotify App (OAuth PKCE)</span>
+                  </div>
+                  <p class="oauth-desc">
+                    1. Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Dashboard</a>, select your Personal app, and add Redirect URI <code id="spotify-redirect-uri">https://adam-lina.web.app/</code> in Settings.<br/>
+                    2. Under <strong>User Management</strong>, add your &amp; Lina's Spotify emails (max 5 users; app owner needs Spotify Premium).<br/>
+                    3. Paste only the public <strong>Client ID</strong> below (no Client Secret needed).
+                  </p>
                 </div>
-                <p class="oauth-desc">
-                  1. Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Dashboard</a>, select your Personal app, and add Redirect URI <code id="spotify-redirect-uri">https://adam-lina.web.app/</code> in Settings.<br/>
-                  2. Under <strong>User Management</strong>, add your &amp; Lina's Spotify emails (max 5 users; app owner needs Spotify Premium).<br/>
-                  3. Paste only the public <strong>Client ID</strong> below (no Client Secret needed).
-                </p>
               </div>
-            </div>
-            <div class="spotify-oauth-form">
-              <input type="text" id="spotify-client-id-input" class="url-input" placeholder="Spotify Client ID…" autocomplete="off" />
-              <button type="button" class="btn-spotify-action" id="btn-spotify-auth">Connect Account</button>
-              <button type="button" class="btn-ghost-sm hidden" id="btn-spotify-disconnect">Disconnect</button>
-            </div>
-            <div class="spotify-live-banner hidden" id="spotify-self-live-banner">
-              <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span id="spotify-self-live-text">Connected — listening live</span>
-            </div>
-            <div class="spotify-error-banner hidden" id="spotify-error-banner"></div>
-          </div>
-
-          <!-- FULL INTERACTIVE SPOTIFY MUSIC PLAYER DECK -->
-          <div class="music-player-card glass-card" id="music-player-card">
-            <!-- One-click scope activation banner when full playback scopes aren't approved yet -->
-            <div class="full-player-upgrade-bar hidden" id="full-player-upgrade-bar">
-              <div class="upgrade-bar-text">
-                <svg class="spotify-logo-inline" width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-                <span>Reconnect once to stream <strong>full songs</strong> &amp; unlock Play, Pause, Seek, Skip &amp; Volume controls (Spotify Premium).</span>
+              <div class="spotify-oauth-form">
+                <input type="text" id="spotify-client-id-input" class="url-input" placeholder="Spotify Client ID…" autocomplete="off" />
+                <button type="button" class="btn-spotify-action" id="btn-spotify-auth">Connect Account</button>
+                <button type="button" class="btn-ghost-sm hidden" id="btn-spotify-disconnect">Disconnect</button>
               </div>
-              <button type="button" class="btn-spotify-action" id="btn-enable-full-player">Enable Full Player</button>
+              <div class="spotify-live-banner hidden" id="spotify-self-live-banner">
+                <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span id="spotify-self-live-text">Connected — listening live</span>
+              </div>
+              <div class="spotify-error-banner hidden" id="spotify-error-banner"></div>
             </div>
 
-            <!-- Interactive Player Deck -->
-            <div class="music-player-deck" id="music-player-deck">
-              <div class="deck-top-row">
-                <div class="deck-track-info">
-                  <div class="deck-art-wrap" id="deck-art-wrap">
+            <!-- 2. VERTICAL HERO MUSIC PLAYER CARD -->
+            <section class="music-player-hero glass-card" id="music-player-card">
+              <div class="deck-art-ambient" id="deck-art-ambient" aria-hidden="true"></div>
+
+              <!-- One-click scope activation banner when full playback scopes aren't approved yet -->
+              <div class="full-player-upgrade-bar hidden" id="full-player-upgrade-bar">
+                <div class="upgrade-bar-text">
+                  <svg class="spotify-logo-inline" width="15" height="15" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                  <span>Reconnect once to stream <strong>full songs</strong> &amp; unlock Play, Pause, Seek, Skip &amp; Volume controls.</span>
+                </div>
+                <button type="button" class="btn-spotify-action" id="btn-enable-full-player">Enable Full Player</button>
+              </div>
+
+              <!-- Vertical Player Deck -->
+              <div class="music-player-deck vertical-deck" id="music-player-deck">
+                <div class="vdeck-header-row">
+                  <div class="deck-eyebrow">
+                    <span class="deck-status-dot" id="deck-status-dot"></span>
+                    <span id="player-device-badge">Pick any song below to play</span>
+                  </div>
+                  <div class="deck-top-actions">
+                    <button type="button" class="btn-ghost-sm hidden" id="btn-sync-room-track" title="Play the shared room track">Play Room Song</button>
+                    <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" class="spotify-attr-link" id="spotify-room-open-link">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                      <span>Spotify</span>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Centered Cover Art + Track Info -->
+                <div class="vdeck-center">
+                  <div class="vdeck-art-wrap" id="deck-art-wrap">
                     <img src="" alt="" id="deck-track-art" class="deck-art hidden" />
                     <span class="deck-art-fallback" id="deck-art-fallback">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
+                      <svg width="42" height="42" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
                     </span>
                   </div>
-                  <div class="deck-meta">
-                    <div class="deck-eyebrow">
-                      <span class="deck-status-dot" id="deck-status-dot"></span>
-                      <span id="player-device-badge">Pick any song below to play</span>
-                    </div>
-                    <div class="deck-title" id="spotify-room-title">Ready to Play</div>
-                    <div class="deck-artist" id="spotify-room-by">Full songs &amp; shared listening</div>
+                  <div class="vdeck-titles">
+                    <div class="vdeck-title" id="spotify-room-title">Ready to Play</div>
+                    <div class="vdeck-artist" id="spotify-room-by">Browse, Liked Songs, or Playlists below</div>
                   </div>
                 </div>
 
-                <div class="deck-top-actions">
-                  <button type="button" class="btn-ghost-sm hidden" id="btn-sync-room-track" title="Play the shared room track in your player">Play Room Song</button>
-                  <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" class="spotify-attr-link" id="spotify-room-open-link">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
-                    <span>Spotify</span>
-                  </a>
+                <!-- Interactive Scrub Progress Bar -->
+                <div class="deck-scrub-row">
+                  <span class="deck-time" id="player-time-elapsed">0:00</span>
+                  <input type="range" id="player-seek-bar" class="deck-range seek-range" min="0" max="1000" value="0" aria-label="Seek track position" />
+                  <span class="deck-time" id="player-time-total">0:00</span>
                 </div>
-              </div>
 
-              <!-- Transport Buttons + Interactive Progress Scrubber -->
-              <div class="deck-controls-block">
+                <!-- Centered Transport Buttons -->
                 <div class="deck-transport">
                   <button type="button" class="deck-ctrl-btn" id="btn-sp-shuffle" title="Shuffle" aria-label="Shuffle">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
                   </button>
                   <button type="button" class="deck-ctrl-btn" id="btn-sp-prev" title="Previous" aria-label="Previous track">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16" rx="1"/></svg>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16" rx="1"/></svg>
                   </button>
                   <button type="button" class="deck-play-btn" id="btn-sp-playpause" title="Play / Pause" aria-label="Play or Pause">
-                    <svg id="icon-sp-play" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    <svg id="icon-sp-pause" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                    <svg id="icon-sp-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <svg id="icon-sp-pause" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
                   </button>
                   <button type="button" class="deck-ctrl-btn" id="btn-sp-next" title="Next" aria-label="Next track">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16" rx="1"/></svg>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16" rx="1"/></svg>
                   </button>
                   <button type="button" class="deck-ctrl-btn" id="btn-sp-repeat" title="Repeat: Off" aria-label="Repeat">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -866,130 +885,122 @@
                   </button>
                 </div>
 
-                <div class="deck-scrub-row">
-                  <span class="deck-time" id="player-time-elapsed">0:00</span>
-                  <input type="range" id="player-seek-bar" class="deck-range seek-range" min="0" max="1000" value="0" aria-label="Seek track position" />
-                  <span class="deck-time" id="player-time-total">0:00</span>
+                <!-- Clean Footer Strip: Volume + Device Switcher + Embed Toggle -->
+                <div class="deck-bottom-row">
+                  <div class="deck-volume-wrap">
+                    <button type="button" class="deck-ctrl-btn sm" id="btn-sp-mute" title="Mute / Unmute" aria-label="Toggle mute">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                    </button>
+                    <input type="range" id="player-volume-bar" class="deck-range vol-range" min="0" max="100" value="75" aria-label="Volume" />
+                    <span class="deck-vol-pct" id="player-vol-pct">75%</span>
+                  </div>
+
+                  <div class="deck-device-wrap">
+                    <select id="spotify-device-select" class="deck-device-select" aria-label="Playback device">
+                      <option value="">This Browser (Connecting…)</option>
+                    </select>
+                    <button type="button" class="deck-ctrl-btn sm" id="btn-refresh-devices" title="Refresh Spotify Connect devices" aria-label="Refresh devices">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </button>
+                    <button type="button" class="btn-ghost-sm" id="btn-toggle-embed-fallback">Embed</button>
+                  </div>
                 </div>
               </div>
 
-              <!-- Volume + Spotify Connect Device Picker + Embed Fallback Toggle -->
-              <div class="deck-bottom-row">
-                <div class="deck-volume-wrap">
-                  <button type="button" class="deck-ctrl-btn sm" id="btn-sp-mute" title="Mute / Unmute" aria-label="Toggle mute">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                  </button>
-                  <input type="range" id="player-volume-bar" class="deck-range vol-range" min="0" max="100" value="75" aria-label="Volume" />
-                  <span class="deck-vol-pct" id="player-vol-pct">75%</span>
+              <!-- Collapsible Spotify Embed Fallback -->
+              <div class="spotify-embed-fallback hidden" id="spotify-embed-fallback">
+                <div class="spotify-empty" id="spotify-empty">
+                  <p>Pick a song below or paste a link to load the Spotify Embed player.</p>
                 </div>
-
-                <div class="deck-device-wrap">
-                  <select id="spotify-device-select" class="deck-device-select" aria-label="Playback device">
-                    <option value="">This Browser (Connecting…)</option>
-                  </select>
-                  <button type="button" class="deck-ctrl-btn sm" id="btn-refresh-devices" title="Refresh Spotify Connect devices" aria-label="Refresh devices">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                  </button>
-                  <button type="button" class="btn-ghost-sm" id="btn-toggle-embed-fallback">Embed</button>
+                <div class="spotify-active-wrap hidden" id="spotify-active-wrap">
+                  <iframe id="spotify-embed-iframe" class="spotify-embed" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
                 </div>
               </div>
+            </section>
+
+            <!-- 3. STICKY VERTICAL SECTION NAVIGATION -->
+            <div class="music-sticky-tabs-wrap">
+              <div class="music-browser-tabs segmented" id="music-browser-tabs" role="tablist">
+                <button type="button" class="music-tab-btn active" data-music-tab="browse" role="tab" aria-selected="true">Browse</button>
+                <button type="button" class="music-tab-btn" data-music-tab="liked" role="tab" aria-selected="false">
+                  Liked <span class="mini-count hidden" id="liked-total-badge">0</span>
+                </button>
+                <button type="button" class="music-tab-btn" data-music-tab="playlists" role="tab" aria-selected="false">Playlists</button>
+                <button type="button" class="music-tab-btn" data-music-tab="queue" role="tab" aria-selected="false">
+                  Queue <span class="mini-count" id="spotify-queue-count">0</span>
+                </button>
+              </div>
             </div>
 
-            <!-- Collapsible Spotify Embed Fallback (for non-Premium or unlinked listeners) -->
-            <div class="spotify-embed-fallback hidden" id="spotify-embed-fallback">
-              <div class="spotify-empty" id="spotify-empty">
-                <p>Paste a Spotify link below or pick a song to load the Spotify Embed player.</p>
-              </div>
-              <div class="spotify-active-wrap hidden" id="spotify-active-wrap">
-                <iframe id="spotify-embed-iframe" class="spotify-embed" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-              </div>
-            </div>
+            <!-- 4. ORGANIZED VERTICAL LIBRARY & BROWSE FEED -->
+            <section class="music-browser-card glass-card">
+              <!-- TAB 1: BROWSE & SEARCH SPOTIFY -->
+              <div class="music-tab-pane" id="music-pane-browse">
+                <form class="music-search-bar" id="music-search-form">
+                  <input type="text" id="music-search-input" class="url-input" placeholder="Search songs, artists, albums, or playlists…" autocomplete="off" />
+                  <button type="submit" class="btn-spotify-action" id="btn-music-search">Search</button>
+                </form>
 
-            <div class="spotify-input-row">
-              <input type="text" id="spotify-url-input" class="url-input" placeholder="Paste any Spotify track, album, or playlist link…" />
-              <button type="button" class="btn-load" id="btn-spotify-play">Play</button>
-              <button type="button" class="btn-ghost-sm" id="btn-spotify-queue">+ Queue</button>
-            </div>
-          </div>
+                <div class="music-browse-filters">
+                  <div class="music-filter-row" id="music-search-type-filters">
+                    <button type="button" class="filter-chip active" data-search-type="all">All</button>
+                    <button type="button" class="filter-chip" data-search-type="track">Tracks</button>
+                    <button type="button" class="filter-chip" data-search-type="album">Albums</button>
+                    <button type="button" class="filter-chip" data-search-type="playlist">Playlists</button>
+                  </div>
+                  <div class="music-vibe-chips" id="music-vibe-chips">
+                    <button type="button" class="vibe-chip" data-query="late night r&b">Late Night R&amp;B</button>
+                    <button type="button" class="vibe-chip" data-query="lofi chill beats">Lo-Fi</button>
+                    <button type="button" class="vibe-chip" data-query="arabic chill">Arabic Chill</button>
+                    <button type="button" class="vibe-chip" data-query="acoustic love">Acoustic</button>
+                    <button type="button" class="vibe-chip" data-query="dream pop indie">Dream Pop</button>
+                    <button type="button" class="vibe-chip" data-query="cinema soundtrack">Scores</button>
+                  </div>
+                </div>
 
-          <!-- MUSIC BROWSER: BROWSE / LIKED SONGS / PLAYLISTS / SHARED QUEUE -->
-          <div class="music-browser-card glass-card">
-            <div class="music-browser-tabs" id="music-browser-tabs" role="tablist">
-              <button type="button" class="music-tab-btn active" data-music-tab="browse" role="tab" aria-selected="true">Browse</button>
-              <button type="button" class="music-tab-btn" data-music-tab="liked" role="tab" aria-selected="false">
-                Liked Songs <span class="mini-count hidden" id="liked-total-badge">0</span>
-              </button>
-              <button type="button" class="music-tab-btn" data-music-tab="playlists" role="tab" aria-selected="false">Playlists</button>
-              <button type="button" class="music-tab-btn" data-music-tab="queue" role="tab" aria-selected="false">
-                Shared Queue <span class="mini-count" id="spotify-queue-count">0</span>
-              </button>
-            </div>
-
-            <!-- TAB 1: BROWSE & SEARCH SPOTIFY -->
-            <div class="music-tab-pane" id="music-pane-browse">
-              <form class="music-search-bar" id="music-search-form">
-                <input type="text" id="music-search-input" class="url-input" placeholder="Search Spotify songs, artists, albums, or playlists…" autocomplete="off" />
-                <button type="submit" class="btn-spotify-action" id="btn-music-search">Search</button>
-              </form>
-
-              <div class="music-filter-row" id="music-search-type-filters">
-                <button type="button" class="filter-chip active" data-search-type="all">All</button>
-                <button type="button" class="filter-chip" data-search-type="track">Tracks</button>
-                <button type="button" class="filter-chip" data-search-type="album">Albums</button>
-                <button type="button" class="filter-chip" data-search-type="playlist">Playlists</button>
-              </div>
-
-              <div class="music-vibe-chips" id="music-vibe-chips">
-                <button type="button" class="vibe-chip" data-query="late night r&b">Late Night R&amp;B</button>
-                <button type="button" class="vibe-chip" data-query="lofi chill beats">Lo-Fi Chill</button>
-                <button type="button" class="vibe-chip" data-query="arabic chill">Arabic Chill</button>
-                <button type="button" class="vibe-chip" data-query="acoustic love">Acoustic Love</button>
-                <button type="button" class="vibe-chip" data-query="dream pop indie">Dream Pop</button>
-                <button type="button" class="vibe-chip" data-query="cinema soundtrack">Cinema Scores</button>
-              </div>
-
-              <div class="music-results-list" id="music-browse-results">
-                <div class="music-state-box">
-                  <p>Search any artist, song, album, or tap a vibe above to browse Spotify together.</p>
+                <div class="music-results-list" id="music-browse-results">
+                  <div class="music-state-box">
+                    <p>Search any artist, song, or tap a vibe chip above to start listening.</p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- TAB 2: MY LIKED SONGS -->
-            <div class="music-tab-pane hidden" id="music-pane-liked">
-              <div class="music-sub-toolbar">
-                <input type="text" id="liked-filter-input" class="url-input" placeholder="Filter your loaded liked songs…" autocomplete="off" />
-                <button type="button" class="btn-ghost-sm" id="btn-refresh-liked">Refresh</button>
-              </div>
-              <div class="music-results-list" id="music-liked-results">
-                <div class="music-state-box">
-                  <p>Loading your Liked Songs…</p>
+              <!-- TAB 2: MY LIKED SONGS -->
+              <div class="music-tab-pane hidden" id="music-pane-liked">
+                <div class="music-sub-toolbar">
+                  <input type="text" id="liked-filter-input" class="url-input" placeholder="Filter your liked songs…" autocomplete="off" />
+                  <button type="button" class="btn-ghost-sm" id="btn-refresh-liked">Refresh</button>
+                </div>
+                <div class="music-results-list" id="music-liked-results">
+                  <div class="music-state-box">
+                    <p>Loading your Liked Songs…</p>
+                  </div>
+                </div>
+                <div class="music-load-more-wrap hidden" id="liked-load-more-wrap">
+                  <button type="button" class="btn-ghost-sm" id="btn-liked-load-more">Load More Liked Songs</button>
                 </div>
               </div>
-              <div class="music-load-more-wrap hidden" id="liked-load-more-wrap">
-                <button type="button" class="btn-ghost-sm" id="btn-liked-load-more">Load More Liked Songs</button>
-              </div>
-            </div>
 
-            <!-- TAB 3: MY PLAYLISTS -->
-            <div class="music-tab-pane hidden" id="music-pane-playlists">
-              <div class="music-sub-toolbar">
-                <span class="music-sub-label" id="playlists-heading-label">Your Spotify Playlists</span>
-                <div class="music-sub-actions">
-                  <button type="button" class="btn-ghost-sm hidden" id="btn-playlists-back">← All Playlists</button>
-                  <button type="button" class="btn-ghost-sm" id="btn-refresh-playlists">Refresh</button>
+              <!-- TAB 3: MY PLAYLISTS -->
+              <div class="music-tab-pane hidden" id="music-pane-playlists">
+                <div class="music-sub-toolbar">
+                  <span class="music-sub-label" id="playlists-heading-label">Your Spotify Playlists</span>
+                  <div class="music-sub-actions">
+                    <button type="button" class="btn-ghost-sm hidden" id="btn-playlists-back">← All Playlists</button>
+                    <button type="button" class="btn-ghost-sm" id="btn-refresh-playlists">Refresh</button>
+                  </div>
+                </div>
+                <div class="music-playlists-grid" id="music-playlists-grid"></div>
+                <div class="music-results-list hidden" id="music-playlist-tracks"></div>
+              </div>
+
+              <!-- TAB 4: SHARED QUEUE -->
+              <div class="music-tab-pane hidden" id="music-pane-queue">
+                <div class="spotify-queue-list" id="spotify-queue-list">
+                  <div class="spotify-queue-empty">Queue is empty — tap + on any song to line up your night.</div>
                 </div>
               </div>
-              <div class="music-playlists-grid" id="music-playlists-grid"></div>
-              <div class="music-results-list hidden" id="music-playlist-tracks"></div>
-            </div>
-
-            <!-- TAB 4: SHARED QUEUE -->
-            <div class="music-tab-pane hidden" id="music-pane-queue">
-              <div class="spotify-queue-list" id="spotify-queue-list">
-                <div class="spotify-queue-empty">Queue is empty — tap + Queue on any song or playlist.</div>
-              </div>
-            </div>
+            </section>
           </div>
         </div>
 
