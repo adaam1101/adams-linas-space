@@ -145,6 +145,8 @@ let isSpinningWatchlist = false;
 function showScreen(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId)?.classList.add('active');
+  document.body.classList.toggle('in-room', screenId === 'room-screen');
+  document.body.classList.toggle('on-login', screenId === 'login-screen');
 }
 
 function hideSplash() {
@@ -484,6 +486,23 @@ function wireStaticRoomControls() {
     e.stopPropagation();
     statusPopover.classList.add('hidden');
     settingsPopover.classList.toggle('hidden');
+  });
+
+  // Backdrop Photo Mode toggle (On -> Dim -> Off)
+  const BG_MODES = ['on', 'dim', 'off'];
+  const BG_LABELS = { on: 'Backdrop: On', dim: 'Backdrop: Dim', off: 'Backdrop: Off' };
+  const bgLabel = document.getElementById('bg-mode-label');
+  const applyBgMode = (mode) => {
+    const valid = BG_MODES.includes(mode) ? mode : 'on';
+    document.body.setAttribute('data-bg-mode', valid);
+    localStorage.setItem('adam_lina_bg_mode', valid);
+    if (bgLabel) bgLabel.textContent = BG_LABELS[valid];
+  };
+  applyBgMode(localStorage.getItem('adam_lina_bg_mode') || 'on');
+  document.getElementById('btn-bg-mode').addEventListener('click', () => {
+    const cur = document.body.getAttribute('data-bg-mode') || 'on';
+    const next = BG_MODES[(BG_MODES.indexOf(cur) + 1) % BG_MODES.length];
+    applyBgMode(next);
   });
 
   const soundLabel = document.getElementById('sound-row-label');
@@ -1960,6 +1979,7 @@ function renderWatchlist(items, highlightedId = null, scanningId = null) {
 // ─── Bootstrap ───
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(getSavedTheme());
+  document.body.setAttribute('data-bg-mode', localStorage.getItem('adam_lina_bg_mode') || 'on');
   initLivingCanvas('starfield-canvas');
   initLogin();
 

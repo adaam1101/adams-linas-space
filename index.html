@@ -12,6 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <div class="space-bg-layer" aria-hidden="true">
+    <div class="space-bg-photo"></div>
+    <div class="space-bg-vignette"></div>
+  </div>
   <div class="aurora-backdrop" aria-hidden="true">
     <div class="aurora-orb orb-1"></div>
     <div class="aurora-orb orb-2"></div>
@@ -193,6 +197,10 @@
               <div class="theme-list" id="theme-list"></div>
             </div>
             <div class="settings-divider"></div>
+            <button type="button" class="settings-row-btn" id="btn-bg-mode">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span id="bg-mode-label">Backdrop: On</span>
+            </button>
             <button type="button" class="settings-row-btn" id="btn-sound">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
               <span id="sound-row-label">Sounds: On</span>
