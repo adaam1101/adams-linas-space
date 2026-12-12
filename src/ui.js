@@ -165,12 +165,12 @@ export function openImageLightbox(src, caption = '') {
   document.body.appendChild(overlay);
 }
 
-export function formatRelativeTime(timestamp) {
+export function formatRelativeTime(timestamp, referenceNowMs = Date.now()) {
   if (!timestamp) return 'a while ago';
   const ms = typeof timestamp === 'number'
     ? timestamp
     : (timestamp.toMillis ? timestamp.toMillis() : new Date(timestamp).getTime());
-  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  const diffSec = Math.max(0, Math.floor((referenceNowMs - ms) / 1000));
   if (diffSec < 60) return 'just now';
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}m ago`;

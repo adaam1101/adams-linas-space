@@ -1,4 +1,4 @@
-// Authentication & Rich Real-Time Presence module for Adam & Lina's Space
+// Authentication & Server-Time-Calibrated Real-Time Presence for Adam & Lina's Space
 import { auth, db } from './firebase.js';
 import {
   signInWithEmailAndPassword,
@@ -17,15 +17,15 @@ export const USERS = {
     email: 'adam.ameyoud@ensb.dz',
     displayName: 'Adam',
     emoji: '👨‍💻',
-    color: 'adam',
-    roleTag: 'Co-host'
+    avatarUrl: '/adam.jpg',
+    color: 'adam'
   },
   lina: {
     email: 'linalina@gmail.com',
     displayName: 'Lina',
     emoji: '👩‍🎨',
-    color: 'lina',
-    roleTag: 'Co-host'
+    avatarUrl: '/lina.jpg',
+    color: 'lina'
   }
 };
 
@@ -42,6 +42,7 @@ export const MOOD_PRESETS = [
 
 const HEARTBEAT_INTERVAL_MS = 20000;
 const ONLINE_STALE_MS = 65000;
+const PRESENCE_PROTOCOL_VERSION = 2;
 
 let currentUser = null;
 let partnerUnsubscribe = null;
@@ -50,6 +51,10 @@ let heartbeatTimer = null;
 let stalenessCheckTimer = null;
 let visibilityHandler = null;
 let unloadHandler = null;
+
+// Calibrated offset = (Firestore Server UTC ms) - (Local Date.now())
+// Ensures accurate online detection even when devices have skewed system clocks.
+let serverClockOffsetMs = null;
 
 let myPresenceState = {
   online: true,
@@ -85,6 +90,10 @@ export function getMyPresenceState() {
   return { ...myPresenceState };
 }
 
+export function getEstimatedServerNow() {
+  return serverClockOffsetMs !== null ? Date.now() + serverClockOffsetMs : Date.now();
+}
+
 export async function login(userKey, password) {
   const userData = USERS[userKey];
   if (!userData) throw new Error('Unknown user');
@@ -96,10 +105,11 @@ export async function login(userKey, password) {
       key: userKey,
       name: userData.displayName,
       emoji: userData.emoji,
+      avatarUrl: userData.avatarUrl,
       color: userData.color
     };
 
-    await writeMyPresence({ online: true, status: 'online', joinedAt: Date.now() });
+    await writeMyPresence({ online: true, status: 'online' });
     return currentUser;
   } catch (err) {
     console.error('Login error:', err.code, err.message);
@@ -123,8 +133,8 @@ export async function logout() {
       await setDoc(doc(db, 'presence', currentUser.key), {
         online: false,
         status: 'offline',
-        lastSeen: serverTimestamp(),
-        lastHeartbeat: 0
+        heartbeatVersion: PRESENCE_PROTOCOL_VERSION,
+        lastSeen: serverTimestamp()
       }, { merge: true });
     } catch { /* ignore */ }
   }
@@ -132,25 +142,42 @@ export async function logout() {
   await signOut(auth);
 }
 
-// Compute effective partner presence considering heartbeat freshness
-function computeEffectivePresence(raw) {
+function getTimestampMillis(ts) {
+  if (!ts) return null;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts === 'number') return ts;
+  return null;
+}
+
+// Strictly compute effective partner presence using Firestore serverTimestamp (immune to clock skew & stale docs!)
+function computePartnerPresence(raw) {
   if (!raw) {
     return {
       isOnline: false,
-      state: 'offline', // 'online' | 'away' | 'offline'
+      state: 'offline',
       mood: null,
       activity: '',
-      lastSeen: null,
+      lastSeenMs: null,
       lastReadAt: 0
     };
   }
 
-  const now = Date.now();
-  const hasFreshHeartbeat = raw.lastHeartbeat
-    ? (now - raw.lastHeartbeat) < ONLINE_STALE_MS
-    : Boolean(raw.online); // fallback for legacy docs without lastHeartbeat
+  const lastSeenMs = getTimestampMillis(raw.lastSeen);
+  const lastReadAt = getTimestampMillis(raw.lastReadServerAt) || raw.lastReadAt || 0;
 
-  const isTrulyOnline = Boolean(raw.online) && hasFreshHeartbeat;
+  // Must explicitly have online: true, protocol v2 heartbeat, AND a fresh serverTimestamp within 65s
+  let isTrulyOnline = false;
+  if (raw.online === true && raw.heartbeatVersion === PRESENCE_PROTOCOL_VERSION && lastSeenMs !== null) {
+    if (serverClockOffsetMs !== null) {
+      const serverNow = Date.now() + serverClockOffsetMs;
+      const ageMs = serverNow - lastSeenMs;
+      // Accept slight negative jitter (-10s) up to ONLINE_STALE_MS
+      isTrulyOnline = ageMs >= -15000 && ageMs < ONLINE_STALE_MS;
+    } else {
+      // Wait for server clock calibration before declaring online (prevents false-online flicker!)
+      isTrulyOnline = false;
+    }
+  }
 
   let state = 'offline';
   if (isTrulyOnline) {
@@ -160,11 +187,20 @@ function computeEffectivePresence(raw) {
   return {
     isOnline: isTrulyOnline,
     state,
-    mood: raw.mood || null,
-    activity: raw.activity || 'In the space',
-    lastSeen: raw.lastSeen || (raw.lastHeartbeat ? raw.lastHeartbeat : null),
-    lastReadAt: raw.lastReadAt || 0,
-    joinedAt: raw.joinedAt || 0
+    mood: isTrulyOnline ? (raw.mood || null) : null,
+    activity: isTrulyOnline ? (raw.activity || 'In the space') : '',
+    lastSeenMs,
+    lastReadAt
+  };
+}
+
+function computeSelfPresence(raw) {
+  const isAway = myPresenceState.manualAway || document.hidden || raw?.status === 'away';
+  return {
+    isOnline: true,
+    state: isAway ? 'away' : 'online',
+    mood: raw?.mood || myPresenceState.mood,
+    activity: raw?.activity || myPresenceState.activity
   };
 }
 
@@ -180,15 +216,13 @@ export async function writeMyPresence(overrides = {}) {
     await setDoc(doc(db, 'presence', currentUser.key), {
       online: true,
       status: effectiveStatus,
+      heartbeatVersion: PRESENCE_PROTOCOL_VERSION,
       mood: myPresenceState.mood,
       activity: myPresenceState.activity,
-      lastHeartbeat: Date.now(),
-      lastSeen: serverTimestamp(),
-      ...(overrides.joinedAt ? { joinedAt: overrides.joinedAt } : {}),
-      ...(overrides.lastReadAt ? { lastReadAt: overrides.lastReadAt } : {})
+      lastSeen: serverTimestamp()
     }, { merge: true });
-  } catch (e) {
-    // Non-critical presence update failure
+  } catch {
+    // Non-critical
   }
 }
 
@@ -206,14 +240,15 @@ export async function updateMyActivity(activity) {
 export async function setManualAway(away) {
   myPresenceState.manualAway = Boolean(away);
   myPresenceState.status = away ? 'away' : 'online';
-  await writeMyPresence({ manualAway: myPresenceState.manualAway, status: myPresenceState.status });
+  await writeMyPresence({ status: myPresenceState.status });
 }
 
 export async function markChatRead() {
   if (!currentUser) return;
   try {
     await setDoc(doc(db, 'presence', currentUser.key), {
-      lastReadAt: Date.now()
+      lastReadServerAt: serverTimestamp(),
+      lastReadAt: getEstimatedServerNow()
     }, { merge: true });
   } catch { /* ignore */ }
 }
@@ -223,8 +258,8 @@ export function startPresenceEngine(onSelfUpdate, onPartnerUpdate) {
   if (!currentUser) return;
 
   partnerPresenceCallback = onPartnerUpdate;
+  serverClockOffsetMs = null;
 
-  // Restore saved mood from localStorage if available
   try {
     const savedMood = JSON.parse(localStorage.getItem(`mood_${currentUser.key}`) || 'null');
     if (savedMood && savedMood.label) {
@@ -232,22 +267,35 @@ export function startPresenceEngine(onSelfUpdate, onPartnerUpdate) {
     }
   } catch { /* ignore */ }
 
-  // Immediately publish online status with fresh heartbeat
-  writeMyPresence({ online: true, status: 'online', joinedAt: Date.now() });
+  // Watch own presence (and calibrate exact Firestore server clock offset from committed serverTimestamp!)
+  selfPresenceUnsubscribe = onSnapshot(doc(db, 'presence', currentUser.key), (snap) => {
+    const data = snap.data();
+    if (!data) return;
 
-  // Periodic heartbeat every 20s so partner knows we're truly active
+    // When write is confirmed by server (not pending local write), calibrate server clock!
+    if (!snap.metadata.hasPendingWrites && data.lastSeen && typeof data.lastSeen.toMillis === 'function') {
+      const serverMs = data.lastSeen.toMillis();
+      const prevCalibrated = serverClockOffsetMs !== null;
+      serverClockOffsetMs = serverMs - Date.now();
+      // Immediately re-evaluate partner presence now that we have exact server time
+      if (!prevCalibrated && partnerPresenceCallback && latestPartnerRaw) {
+        partnerPresenceCallback(computePartnerPresence(latestPartnerRaw));
+      }
+    }
+
+    if (onSelfUpdate) {
+      onSelfUpdate(computeSelfPresence(data));
+    }
+  });
+
+  // Immediately publish our own presence heartbeat to trigger server clock calibration
+  writeMyPresence({ online: true, status: 'online' });
+
+  // Heartbeat every 20s
   heartbeatTimer = setInterval(() => {
     if (!currentUser) return;
     writeMyPresence({ online: true });
   }, HEARTBEAT_INTERVAL_MS);
-
-  // Watch own presence (keeps multiple tabs or status UI in sync)
-  selfPresenceUnsubscribe = onSnapshot(doc(db, 'presence', currentUser.key), (snap) => {
-    const data = snap.data();
-    if (data && onSelfUpdate) {
-      onSelfUpdate(computeEffectivePresence(data));
-    }
-  });
 
   // Watch partner presence
   const partnerKey = getPartnerKey();
@@ -255,25 +303,26 @@ export function startPresenceEngine(onSelfUpdate, onPartnerUpdate) {
     partnerUnsubscribe = onSnapshot(doc(db, 'presence', partnerKey), (snap) => {
       latestPartnerRaw = snap.data() || null;
       if (partnerPresenceCallback) {
-        partnerPresenceCallback(computeEffectivePresence(latestPartnerRaw));
+        partnerPresenceCallback(computePartnerPresence(latestPartnerRaw));
       }
     });
   }
 
-  // Re-evaluate partner staleness every 15s even if no new snapshot arrives
+  // Re-evaluate partner staleness every 12s
   stalenessCheckTimer = setInterval(() => {
     if (partnerPresenceCallback && latestPartnerRaw) {
-      partnerPresenceCallback(computeEffectivePresence(latestPartnerRaw));
+      partnerPresenceCallback(computePartnerPresence(latestPartnerRaw));
     }
-  }, 15000);
+  }, 12000);
 
-  // Track tab visibility (Away when switched away, Online immediately on return)
+  // Track tab visibility
   visibilityHandler = () => {
     if (!currentUser) return;
     if (document.hidden) {
       writeMyPresence({ status: 'away' });
     } else {
-      writeMyPresence({ status: myPresenceState.manualAway ? 'away' : 'online', lastReadAt: Date.now() });
+      writeMyPresence({ status: myPresenceState.manualAway ? 'away' : 'online' });
+      markChatRead();
     }
   };
   document.addEventListener('visibilitychange', visibilityHandler);
@@ -284,7 +333,7 @@ export function startPresenceEngine(onSelfUpdate, onPartnerUpdate) {
     setDoc(doc(db, 'presence', currentUser.key), {
       online: false,
       status: 'offline',
-      lastHeartbeat: 0,
+      heartbeatVersion: PRESENCE_PROTOCOL_VERSION,
       lastSeen: serverTimestamp()
     }, { merge: true }).catch(() => {});
   };
@@ -292,37 +341,14 @@ export function startPresenceEngine(onSelfUpdate, onPartnerUpdate) {
 }
 
 export function stopPresenceEngine() {
-  if (partnerUnsubscribe) {
-    partnerUnsubscribe();
-    partnerUnsubscribe = null;
-  }
-  if (selfPresenceUnsubscribe) {
-    selfPresenceUnsubscribe();
-    selfPresenceUnsubscribe = null;
-  }
-  if (heartbeatTimer) {
-    clearInterval(heartbeatTimer);
-    heartbeatTimer = null;
-  }
-  if (stalenessCheckTimer) {
-    clearInterval(stalenessCheckTimer);
-    stalenessCheckTimer = null;
-  }
-  if (visibilityHandler) {
-    document.removeEventListener('visibilitychange', visibilityHandler);
-    visibilityHandler = null;
-  }
-  if (unloadHandler) {
-    window.removeEventListener('pagehide', unloadHandler);
-    unloadHandler = null;
-  }
+  if (partnerUnsubscribe) { partnerUnsubscribe(); partnerUnsubscribe = null; }
+  if (selfPresenceUnsubscribe) { selfPresenceUnsubscribe(); selfPresenceUnsubscribe = null; }
+  if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  if (stalenessCheckTimer) { clearInterval(stalenessCheckTimer); stalenessCheckTimer = null; }
+  if (visibilityHandler) { document.removeEventListener('visibilitychange', visibilityHandler); visibilityHandler = null; }
+  if (unloadHandler) { window.removeEventListener('pagehide', unloadHandler); unloadHandler = null; }
   latestPartnerRaw = null;
   partnerPresenceCallback = null;
-}
-
-// Legacy compatibility wrapper
-export function watchPartnerPresence(callback) {
-  startPresenceEngine(null, (info) => callback(info.isOnline, info));
 }
 
 export function onAuthChange(callback) {
@@ -336,6 +362,7 @@ export function onAuthChange(callback) {
             key,
             name: data.displayName,
             emoji: data.emoji,
+            avatarUrl: data.avatarUrl,
             color: data.color
           };
           break;

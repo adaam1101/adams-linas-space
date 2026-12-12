@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Adam & Lina's Space — A private starlight cinema and cozy lounge to watch together, doodle, and chat in real time." />
   <meta name="theme-color" content="#07060d" />
-  <title>Adam & Lina's Space</title>
+  <title>Adam &amp; Lina's Space</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -41,13 +41,15 @@
           <span class="logo-amp">&amp;</span>
           <span class="logo-lina">lina</span><span class="logo-suffix">'s space</span>
         </h1>
-        <p class="login-subtitle">Watch together, doodle, and stay close — anywhere.</p>
+        <p class="login-subtitle">Choose your profile to step inside.</p>
       </div>
 
       <div class="profile-cards">
         <button class="profile-card" id="login-adam" data-user="adam" type="button">
           <div class="avatar-ring adam-ring">
-            <div class="avatar adam-avatar">👨‍💻</div>
+            <div class="avatar-photo-frame">
+              <img src="/adam.jpg" alt="Adam" class="avatar-photo photo-adam" />
+            </div>
           </div>
           <span class="profile-name">Adam</span>
           <span class="profile-hint">Enter as Adam</span>
@@ -61,7 +63,9 @@
 
         <button class="profile-card" id="login-lina" data-user="lina" type="button">
           <div class="avatar-ring lina-ring">
-            <div class="avatar lina-avatar">👩‍🎨</div>
+            <div class="avatar-photo-frame">
+              <img src="/lina.jpg" alt="Lina" class="avatar-photo photo-lina" />
+            </div>
           </div>
           <span class="profile-name">Lina</span>
           <span class="profile-hint">Enter as Lina</span>
@@ -70,15 +74,15 @@
 
       <!-- Password Modal -->
       <div class="password-modal" id="password-modal">
-        <div class="password-card glass-card">
+        <div class="password-card">
           <button class="modal-close" id="modal-close" type="button" aria-label="Close">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
-          <div class="modal-avatar-wrap">
-            <div class="modal-avatar" id="modal-avatar"></div>
+          <div class="modal-avatar-ring" id="modal-avatar-ring">
+            <img src="/adam.jpg" alt="" id="modal-avatar-img" class="avatar-photo" />
           </div>
-          <h2 id="modal-title">Welcome back!</h2>
-          <p class="modal-sub" id="modal-sub">Enter your private key to step inside</p>
+          <h2 id="modal-title">Welcome back</h2>
+          <p class="modal-sub">Enter your private password to continue</p>
           <form id="password-form">
             <div class="input-group password-input-wrap">
               <input type="password" id="password-input" placeholder="Password" autocomplete="current-password" required />
@@ -96,6 +100,7 @@
 
   <!-- MAIN ROOM -->
   <section id="room-screen" class="screen">
+    <!-- SLIM, ORGANIZED TOP BAR -->
     <header class="room-header">
       <div class="header-left">
         <div class="brand-mark">
@@ -104,56 +109,53 @@
         </div>
       </div>
 
-      <!-- LIVE DUAL-PRESENCE HUB -->
+      <!-- CLEAN LIVE PRESENCE DUO -->
       <div class="presence-hub" id="presence-hub">
-        <!-- Self Live Presence Pill (clickable to define mood/status) -->
+        <!-- Self Live Presence -->
         <div class="presence-pill-wrap">
-          <button type="button" class="presence-pill self-pill is-online" id="self-presence-pill" title="Define your online status & mood">
+          <button type="button" class="presence-pill self-pill is-online" id="self-presence-pill" title="Set your live status & mood">
             <span class="presence-avatar-wrap">
-              <span class="presence-avatar" id="self-avatar">👨‍💻</span>
+              <span class="presence-photo-clip"><img src="/adam.jpg" alt="You" class="presence-photo photo-adam" id="self-avatar-img" /></span>
               <span class="presence-dot online" id="self-status-dot"></span>
             </span>
             <span class="presence-meta">
               <span class="presence-top-row">
                 <span class="presence-label" id="self-presence-name">You</span>
-                <span class="live-tag" id="self-live-tag">LIVE</span>
+                <span class="live-tag" id="self-live-tag">ONLINE</span>
               </span>
               <span class="presence-sub" id="self-mood-display">🍿 Ready to watch</span>
             </span>
-            <svg class="presence-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
 
           <!-- Define Status & Mood Popover -->
-          <div class="status-popover glass-card hidden" id="status-popover">
+          <div class="status-popover hidden" id="status-popover">
             <div class="popover-header">
               <div>
-                <div class="popover-title">Your Live Presence</div>
-                <div class="popover-subtitle" id="popover-live-desc">Visible to your partner right now</div>
+                <div class="popover-title">Your Live Status</div>
+                <div class="popover-subtitle" id="popover-live-desc">Visible live to your partner</div>
               </div>
-              <button type="button" class="status-toggle-chip online" id="btn-toggle-away" title="Switch between Online and Away">
+              <button type="button" class="status-toggle-chip online" id="btn-toggle-away">
                 <span class="chip-dot"></span>
                 <span id="away-toggle-text">Online</span>
               </button>
             </div>
             <div class="mood-presets-grid" id="mood-presets-grid"></div>
             <form class="custom-mood-form" id="custom-mood-form">
-              <input type="text" id="custom-mood-input" maxlength="36" placeholder="Set a custom vibe… e.g. Making tea ☕" autocomplete="off" />
+              <input type="text" id="custom-mood-input" maxlength="36" placeholder="Custom status… e.g. Making coffee ☕" autocomplete="off" />
               <button type="submit" class="btn-primary-xs">Set</button>
             </form>
           </div>
         </div>
 
-        <!-- Connection Bridge (lights up when BOTH are online) -->
-        <div class="together-bridge" id="together-bridge" title="Connection status">
-          <span class="bridge-line"></span>
+        <!-- Subtle Bridge (lights up ONLY when both are truly online) -->
+        <div class="together-bridge" id="together-bridge" title="Waiting for both online">
           <span class="bridge-heart" id="bridge-heart">✦</span>
-          <span class="bridge-line"></span>
         </div>
 
-        <!-- Partner Live Presence Pill (click to Wave / Nudge) -->
-        <button type="button" class="presence-pill partner-pill is-offline" id="partner-presence-pill" title="Click to send a warm wave 👋">
+        <!-- Partner Live Presence -->
+        <button type="button" class="presence-pill partner-pill is-offline" id="partner-presence-pill" title="Tap to send a warm wave 👋">
           <span class="presence-avatar-wrap">
-            <span class="presence-avatar" id="partner-avatar">👩‍🎨</span>
+            <span class="presence-photo-clip"><img src="/lina.jpg" alt="Partner" class="presence-photo photo-lina" id="partner-avatar-img" /></span>
             <span class="presence-dot offline" id="partner-status-dot"></span>
           </span>
           <span class="presence-meta">
@@ -166,39 +168,39 @@
         </button>
       </div>
 
-      <!-- RIGHT CONTROLS -->
+      <!-- CLEAN RIGHT CONTROLS (Only 3 items: Heart, Theater, Menu) -->
       <div class="header-right">
-        <div class="theme-picker-wrap">
-          <button type="button" class="btn-icon" id="btn-theme" title="Room ambience theme" aria-label="Change theme">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-          </button>
-          <div class="theme-popover glass-card hidden" id="theme-popover">
-            <div class="popover-title">Room Ambience</div>
-            <div class="theme-list" id="theme-list"></div>
-          </div>
-        </div>
-
-        <button type="button" class="btn-icon" id="btn-sound" title="Toggle cozy sounds" aria-label="Toggle sound">
-          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-          <svg id="icon-sound-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <button type="button" class="btn-icon btn-heart" id="btn-heart-burst" title="Send Heart Burst" aria-label="Send Heart Burst">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
         </button>
 
         <button type="button" class="btn-icon desktop-only" id="btn-theater" title="Theater mode (toggle chat)" aria-label="Theater mode">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/></svg>
           <span class="icon-badge hidden" id="theater-unread-badge">0</span>
         </button>
 
-        <button type="button" class="btn-icon btn-heart" id="btn-heart-burst" title="Send a Heart Burst" aria-label="Send Heart Burst">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        </button>
-
-        <button type="button" class="btn-icon btn-logout" id="btn-logout" title="Leave space" aria-label="Logout">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </button>
+        <div class="settings-wrap">
+          <button type="button" class="btn-icon" id="btn-settings" title="Settings & Themes" aria-label="Settings">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <div class="settings-popover hidden" id="settings-popover">
+            <div class="settings-section">
+              <div class="popover-title">Room Ambience</div>
+              <div class="theme-list" id="theme-list"></div>
+            </div>
+            <div class="settings-divider"></div>
+            <button type="button" class="settings-row-btn" id="btn-sound">
+              <span id="sound-row-label">🔔 Cozy Sounds: On</span>
+            </button>
+            <button type="button" class="settings-row-btn danger" id="btn-logout">
+              <span>🚪 Leave Space</span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
-    <!-- MOBILE VIEW SWITCHER (Stage / Split / Chat) -->
+    <!-- MOBILE VIEW SWITCHER -->
     <div class="mobile-view-bar" id="mobile-view-bar">
       <button type="button" class="mobile-view-btn" data-view="stage">Stage</button>
       <button type="button" class="mobile-view-btn active" data-view="split">Split</button>
@@ -207,81 +209,96 @@
       </button>
     </div>
 
+    <!-- 3-ZONE WORKSPACE: LEFT NAV RAIL | CLEAN STAGE | CHAT -->
     <main class="room-body" id="room-body" data-mobile-view="split">
-      <!-- STAGE / VIDEO SECTION -->
+      <!-- LEFT NAVIGATION RAIL -->
+      <nav class="nav-rail" aria-label="Space modes">
+        <button type="button" class="rail-btn active" data-source="youtube" id="src-youtube">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Watch</span>
+        </button>
+        <button type="button" class="rail-btn" data-source="netflix" id="src-netflix">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+          <span>Netflix</span>
+        </button>
+        <button type="button" class="rail-btn" data-source="screenshare" id="src-screenshare">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Screen</span>
+        </button>
+        <button type="button" class="rail-btn" data-source="doodle" id="src-doodle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+          <span>Doodle</span>
+        </button>
+        <button type="button" class="rail-btn" data-source="watchlist" id="src-watchlist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>List</span>
+        </button>
+      </nav>
+
+      <!-- CENTER STAGE -->
       <div class="video-section">
-        <nav class="video-source-bar glass-card" aria-label="Activity modes">
-          <button type="button" class="source-btn active" data-source="youtube" id="src-youtube">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>YouTube</span>
-          </button>
-          <button type="button" class="source-btn" data-source="upload" id="src-upload">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>Upload</span>
-          </button>
-          <button type="button" class="source-btn" data-source="netflix" id="src-netflix">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-            <span>Netflix Sync</span>
-          </button>
-          <button type="button" class="source-btn" data-source="screenshare" id="src-screenshare">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            <span>Screen Share</span>
-          </button>
-          <button type="button" class="source-btn" data-source="doodle" id="src-doodle">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
-            <span>Doodle</span>
-          </button>
-          <button type="button" class="source-btn" data-source="watchlist" id="src-watchlist">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            <span>Watchlist</span>
-          </button>
-        </nav>
-
-        <!-- YouTube Input + Queue Action -->
-        <div class="url-input-bar" id="youtube-input-bar">
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <input type="text" id="youtube-url" placeholder="Paste any YouTube link, Short, or video ID…" class="url-input" />
+        <!-- WATCH MODE TOP BAR (Unified YouTube + Local File + Collapsible Queue) -->
+        <div class="watch-toolbar" id="watch-toolbar">
+          <div class="watch-sub-switch">
+            <button type="button" class="sub-switch-btn active" id="sub-yt" data-sub="youtube">YouTube</button>
+            <button type="button" class="sub-switch-btn" id="sub-upload" data-sub="upload">Local File</button>
           </div>
-          <button type="button" class="btn-load" id="btn-load-yt">Watch</button>
-          <button type="button" class="btn-secondary-pill" id="btn-queue-yt" title="Add to Up Next queue">+ Queue</button>
-        </div>
 
-        <!-- Upload Input + Progress -->
-        <div class="upload-bar-wrap hidden" id="upload-input-bar">
-          <div class="url-input-bar">
+          <!-- YouTube Controls -->
+          <div class="watch-sub-controls" id="youtube-input-bar">
+            <input type="text" id="youtube-url" placeholder="Paste YouTube link or video ID…" class="url-input" />
+            <button type="button" class="btn-load" id="btn-load-yt">Play</button>
+            <button type="button" class="btn-ghost-sm" id="btn-queue-yt" title="Add link to Up Next Queue">+ Queue</button>
+            <button type="button" class="btn-ghost-sm" id="btn-toggle-queue" title="Toggle Up Next Queue">
+              Queue <span class="mini-count" id="queue-count">0</span>
+            </button>
+          </div>
+
+          <!-- Upload Controls -->
+          <div class="watch-sub-controls hidden" id="upload-input-bar">
             <label class="upload-label" for="file-upload">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Choose a video file to watch together</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span id="file-name">Choose video file to watch together…</span>
               <input type="file" id="file-upload" accept="video/*" />
             </label>
-            <span class="file-name" id="file-name">No file chosen</span>
-          </div>
-          <div class="upload-progress-wrap hidden" id="upload-progress-wrap">
-            <div class="upload-progress-track">
-              <div class="upload-progress-fill" id="upload-progress-fill" style="width: 0%"></div>
-            </div>
-            <span class="upload-progress-label" id="upload-progress-label">Uploading 0%</span>
           </div>
         </div>
 
-        <!-- Netflix / External Sync 2.0 Panel -->
+        <!-- Upload Progress (only visible while uploading) -->
+        <div class="upload-progress-wrap hidden" id="upload-progress-wrap">
+          <div class="upload-progress-track">
+            <div class="upload-progress-fill" id="upload-progress-fill" style="width: 0%"></div>
+          </div>
+          <span class="upload-progress-label" id="upload-progress-label">Uploading 0%</span>
+        </div>
+
+        <!-- Collapsible Up Next Queue Drawer -->
+        <div class="watch-queue-card glass-card hidden" id="watch-queue-card">
+          <div class="queue-header">
+            <span class="queue-title">Up Next Queue</span>
+            <button type="button" class="btn-close-inline" id="btn-close-queue">&times;</button>
+          </div>
+          <div class="queue-strip" id="queue-strip"></div>
+        </div>
+
+        <!-- Netflix / External Sync Panel -->
         <div class="netflix-panel hidden" id="netflix-panel">
           <div class="netflix-info glass-card">
             <div class="panel-eyebrow">External Stream Sync</div>
-            <h2 class="panel-heading">Watch Netflix, Prime, or Anime in Perfect Sync</h2>
+            <h2 class="panel-heading">Watch Netflix, Prime, or Anime Together</h2>
             <p class="panel-desc">Open your show in another tab, both tap Ready, and hit play on GO.</p>
 
-            <input type="text" id="netflix-title" placeholder="What are you watching? e.g. 'Interstellar' or 'Attack on Titan S4'" class="url-input netflix-title-input" />
+            <input type="text" id="netflix-title" placeholder="What are you watching? e.g. 'Interstellar'" class="url-input netflix-title-input" />
 
-            <!-- Dual Ready Check -->
             <div class="ready-check-row">
               <div class="ready-chip" id="ready-chip-adam">
-                <span>👨‍💻 Adam</span>
+                <span class="mini-avatar-clip"><img src="/adam.jpg" alt="Adam" class="chip-avatar photo-adam" /></span>
+                <span>Adam</span>
                 <span class="ready-state" id="ready-state-adam">Waiting</span>
               </div>
               <div class="ready-chip" id="ready-chip-lina">
-                <span>👩‍🎨 Lina</span>
+                <span class="mini-avatar-clip"><img src="/lina.jpg" alt="Lina" class="chip-avatar photo-lina" /></span>
+                <span>Lina</span>
                 <span class="ready-state" id="ready-state-lina">Waiting</span>
               </div>
             </div>
@@ -290,7 +307,7 @@
               <div class="netflix-actions-row">
                 <button type="button" class="btn-ready-toggle" id="btn-netflix-ready">I'm Ready ✓</button>
                 <button type="button" class="btn-countdown" id="btn-countdown">Start 3-2-1 Sync</button>
-                <button type="button" class="btn-secondary-pill" id="btn-netflix-pause" title="Signal partner to pause">Pause Break ⏸</button>
+                <button type="button" class="btn-ghost-sm" id="btn-netflix-pause">Pause Break ⏸</button>
               </div>
               <div class="countdown-display hidden" id="countdown-display">
                 <span class="countdown-number" id="countdown-number">3</span>
@@ -300,20 +317,15 @@
           </div>
         </div>
 
-        <!-- Screen Share Panel -->
+        <!-- Screen Share Top Bar -->
         <div class="screenshare-panel hidden" id="screenshare-panel">
-          <div class="screenshare-info glass-card">
-            <div class="screenshare-head">
-              <div>
-                <div class="panel-eyebrow">Direct WebRTC Stream</div>
-                <p class="share-status-text" id="share-status-text">Share your browser tab, window, or full screen with audio.</p>
-              </div>
-              <button type="button" class="btn-share" id="btn-toggle-share">Start Screen Share</button>
-            </div>
+          <div class="screenshare-bar glass-card">
+            <p class="share-status-text" id="share-status-text">Share your browser tab, window, or full screen with audio.</p>
+            <button type="button" class="btn-share" id="btn-toggle-share">Start Screen Share</button>
           </div>
         </div>
 
-        <!-- Doodle Game & Co-Op Canvas 2.0 Panel -->
+        <!-- Doodle Game & Co-Op Canvas -->
         <div class="doodle-panel hidden" id="doodle-panel">
           <div class="doodle-container glass-card">
             <div class="doodle-header">
@@ -322,8 +334,8 @@
                 <button type="button" class="mode-pill" id="btn-mode-freedraw" data-mode="freedraw">Co-op Canvas</button>
               </div>
               <div class="game-score" id="doodle-score-wrap">
-                <span class="score-badge adam-badge">👨‍💻 <span id="score-adam">0</span></span>
-                <span class="score-badge lina-badge">👩‍🎨 <span id="score-lina">0</span></span>
+                <span class="score-badge adam-badge"><span class="score-avatar-clip"><img src="/adam.jpg" alt="" class="score-avatar photo-adam" /></span> <span id="score-adam">0</span></span>
+                <span class="score-badge lina-badge"><span class="score-avatar-clip"><img src="/lina.jpg" alt="" class="score-avatar photo-lina" /></span> <span id="score-lina">0</span></span>
                 <span class="score-badge streak-badge hidden" id="doodle-streak-badge">🔥 <span id="doodle-streak">0</span></span>
               </div>
               <div class="doodle-head-actions">
@@ -378,23 +390,23 @@
                   <button type="button" class="size-btn" data-size="20" title="Marker"><span class="dot-indicator" style="width:15px;height:15px"></span></button>
                 </div>
                 <div class="toolbar-group actions">
-                  <button type="button" class="btn-tool" id="btn-tool-undo" title="Undo last stroke">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                  <button type="button" class="btn-tool" id="btn-tool-undo" title="Undo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
                   </button>
                   <button type="button" class="btn-tool" id="btn-tool-eraser" title="Eraser">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11 20"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11 20"/></svg>
                   </button>
-                  <button type="button" class="btn-tool" id="btn-tool-clear" title="Clear canvas">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                  <button type="button" class="btn-tool" id="btn-tool-clear" title="Clear">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
                   </button>
-                  <button type="button" class="btn-tool" id="btn-skip-word" title="Skip to a new word">Skip</button>
-                  <button type="button" class="btn-tool" id="btn-give-hint" title="Give partner a letter hint">Hint</button>
+                  <button type="button" class="btn-tool" id="btn-skip-word">Skip</button>
+                  <button type="button" class="btn-tool" id="btn-give-hint">Hint</button>
                 </div>
-                <button type="button" class="btn-load btn-send-drawing" id="btn-send-drawing">Send Drawing 💌</button>
+                <button type="button" class="btn-load btn-send-drawing" id="btn-send-drawing">Send 💌</button>
               </div>
             </div>
 
-            <!-- Guesser Controls Toolbar -->
+            <!-- Guesser Toolbar -->
             <div class="doodle-toolbar guesser-toolbar hidden" id="doodle-guesser-toolbar">
               <div class="guess-meta-row">
                 <span class="word-pattern" id="doodle-word-pattern"></span>
@@ -409,7 +421,7 @@
           </div>
         </div>
 
-        <!-- Shared Watchlist Panel (NEW) -->
+        <!-- Shared Watchlist -->
         <div class="watchlist-panel hidden" id="watchlist-panel">
           <div class="watchlist-container glass-card">
             <div class="watchlist-header">
@@ -417,9 +429,7 @@
                 <div class="panel-eyebrow">Our Movie Bucket List</div>
                 <h2 class="panel-heading-sm">Shared Watchlist</h2>
               </div>
-              <button type="button" class="btn-spin" id="btn-spin-movie" title="Randomly pick something unwatched">
-                🎲 Pick Tonight's Movie
-              </button>
+              <button type="button" class="btn-spin" id="btn-spin-movie">🎲 Pick Tonight's Movie</button>
             </div>
 
             <form class="watchlist-add-form" id="watchlist-form">
@@ -449,43 +459,41 @@
           </div>
         </div>
 
-        <!-- Video Player Container -->
+        <!-- MAIN CINEMA PLAYER CONTAINER -->
         <div class="player-container" id="player-container">
           <div class="player-placeholder" id="player-placeholder">
             <div class="placeholder-glow"></div>
             <span class="placeholder-icon">🍿</span>
             <h3>Ready for Movie Night</h3>
-            <p>Paste a YouTube link above, upload a video, or share your screen to start watching in real-time sync.</p>
+            <p>Paste a YouTube link above, pick a local file, or start a screen share.</p>
           </div>
           <div id="youtube-player" class="hidden"></div>
           <video id="local-player" class="hidden" controls playsinline></video>
           <video id="screenshare-player" class="hidden" autoplay playsinline></video>
 
-          <!-- Screen Share Live Badge -->
           <div class="live-stream-badge hidden" id="live-stream-badge">
             <span class="live-dot-red"></span>
             <span id="live-stream-label">LIVE</span>
           </div>
 
-          <!-- Player Controls Overlay (for screenshare) -->
           <div class="player-overlay-controls hidden" id="player-overlay-controls">
-            <button type="button" class="overlay-btn hidden" id="btn-player-mute" title="Mute / Unmute">🔊 Audio</button>
-            <button type="button" class="overlay-btn" id="btn-player-pip" title="Picture-in-Picture">⧉ PiP</button>
-            <button type="button" class="overlay-btn" id="btn-player-rotate" title="Rotate 90°">↻ Flip</button>
-            <button type="button" class="overlay-btn" id="btn-player-fullscreen" title="Fullscreen">⛶ Fullscreen</button>
+            <button type="button" class="overlay-btn hidden" id="btn-player-mute">🔊 Audio</button>
+            <button type="button" class="overlay-btn" id="btn-player-pip">⧉ PiP</button>
+            <button type="button" class="overlay-btn" id="btn-player-rotate">↻ Flip</button>
+            <button type="button" class="overlay-btn" id="btn-player-fullscreen">⛶ Fullscreen</button>
           </div>
         </div>
 
-        <!-- Bottom Stage Bar: Now Watching + Sync + Quick Floating Reactions -->
+        <!-- MINIMAL BOTTOM STAGE BAR -->
         <div class="stage-footer-bar" id="stage-footer-bar">
-          <div class="now-watching glass-card" id="now-watching">
+          <div class="now-watching" id="now-watching">
             <span class="sync-pulse-dot" id="sync-pulse-dot"></span>
             <span class="now-watching-text" id="now-watching-text">Ready to watch together</span>
-            <button type="button" class="btn-resync hidden" id="btn-resync" title="Re-sync playback time with partner">↻ Sync</button>
+            <button type="button" class="btn-resync hidden" id="btn-resync">↻ Sync</button>
           </div>
 
-          <div class="quick-reactions-bar glass-card" id="quick-reactions-bar" aria-label="Live screen reactions">
-            <button type="button" class="quick-react-btn" data-emoji="💖" title="Send hearts">💖</button>
+          <div class="quick-reactions-bar" id="quick-reactions-bar" aria-label="Live reactions">
+            <button type="button" class="quick-react-btn" data-emoji="💖" title="Love">💖</button>
             <button type="button" class="quick-react-btn" data-emoji="😂" title="Laugh">😂</button>
             <button type="button" class="quick-react-btn" data-emoji="😮" title="Whoa">😮</button>
             <button type="button" class="quick-react-btn" data-emoji="🔥" title="Fire">🔥</button>
@@ -493,27 +501,16 @@
             <button type="button" class="quick-react-btn" data-emoji="🍿" title="Popcorn">🍿</button>
           </div>
         </div>
-
-        <!-- Shared YouTube Up Next Queue -->
-        <div class="watch-queue-card glass-card hidden" id="watch-queue-card">
-          <div class="queue-header">
-            <span class="queue-title">Up Next Queue <span class="queue-count" id="queue-count">0</span></span>
-          </div>
-          <div class="queue-strip" id="queue-strip"></div>
-        </div>
       </div>
 
       <!-- CHAT SECTION -->
       <aside class="chat-section" id="chat-section">
         <div class="chat-header">
           <div class="chat-header-left">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <span>Chat</span>
             <span class="msg-count" id="msg-count">0</span>
           </div>
-          <div class="chat-header-right">
-            <span class="chat-partner-mini" id="chat-partner-mini"></span>
-          </div>
+          <span class="chat-partner-mini" id="chat-partner-mini">Offline</span>
         </div>
 
         <div class="chat-messages-wrap">
@@ -534,46 +531,44 @@
           <span class="typing-dots"><span></span><span></span><span></span></span>
         </div>
 
-        <!-- Reply Preview Bar -->
         <div class="chat-reply-preview hidden" id="chat-reply-preview">
           <div class="reply-preview-content">
             <span class="reply-preview-label">Replying to <span id="reply-preview-name">—</span></span>
             <span class="reply-preview-text" id="reply-preview-text">—</span>
           </div>
-          <button type="button" class="btn-close-reply" id="btn-close-reply" title="Cancel reply">&times;</button>
+          <button type="button" class="btn-close-reply" id="btn-close-reply">&times;</button>
         </div>
 
         <form class="chat-input-bar" id="chat-form">
           <button type="button" class="btn-chat-util" id="btn-emoji" title="Emoji">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
           </button>
 
           <label class="btn-chat-util" id="btn-photo-label" title="Send photo">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
             <input type="file" id="chat-photo-input" accept="image/*" class="hidden" />
           </label>
 
-          <input type="text" id="chat-input" placeholder="Message your space…" autocomplete="off" maxlength="600" />
+          <input type="text" id="chat-input" placeholder="Message…" autocomplete="off" maxlength="600" />
 
           <div class="voice-record-container hidden" id="voice-record-container">
             <span class="recording-dot"></span>
             <span class="recording-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
             <span class="recording-timer" id="recording-timer">0:00</span>
-            <button type="button" class="btn-voice-cancel" id="btn-voice-cancel" title="Cancel recording">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <button type="button" class="btn-voice-cancel" id="btn-voice-cancel" title="Cancel">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             </button>
           </div>
 
           <button type="button" class="btn-voice" id="btn-voice" title="Record voice message">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           </button>
 
-          <button type="submit" class="btn-send hidden" id="btn-send" title="Send message">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <button type="submit" class="btn-send hidden" id="btn-send" title="Send">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
         </form>
 
-        <!-- Categorized Emoji Picker -->
         <div class="emoji-picker hidden" id="emoji-picker">
           <div id="emoji-grid"></div>
         </div>
