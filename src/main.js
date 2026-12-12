@@ -91,6 +91,34 @@ import {
   removeWatchlistItem
 } from './watchlist.js';
 import {
+  AMBIENT_CHANNELS,
+  AMBIENT_PRESETS,
+  setAmbientLevel,
+  applyAmbientPreset,
+  getAmbientLevels,
+  isAnyAmbientActive,
+  toggleAmbientMasterMute,
+  isAmbientMasterMuted,
+  stopAllAmbient
+} from './ambience.js';
+import {
+  parseSpotifyInput,
+  getSpotifyEmbedUrl,
+  fetchSpotifyMeta,
+  watchSpotifyRoom,
+  playSpotifyInRoom,
+  addToSpotifyQueue,
+  removeFromSpotifyQueue,
+  saveSpotifyClientId,
+  getSavedSpotifyClientId,
+  startSpotifyPKCELogin,
+  handleSpotifyRedirectIfPresent,
+  isSpotifyLinked,
+  disconnectSpotifyAccount,
+  startSpotifyNowPlayingSync,
+  stopSpotifyNowPlayingSync
+} from './spotify.js';
+import {
   isSoundMuted,
   toggleSoundMute,
   playSoftTap,
@@ -142,6 +170,11 @@ let isSharingScreen = false;
 let currentWatchlistItems = [];
 let watchlistFilter = 'all';
 let isSpinningWatchlist = false;
+
+let currentSpotifyRoom = { current: null, queue: [], clientId: '' };
+let lastRenderedSpotifyEmbedKey = '';
+let selfSpotifyNowPlaying = null;
+let partnerSpotifyNowPlaying = null;
 
 function showScreen(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -250,6 +283,7 @@ function enterRoom() {
   startPresenceEngine(handleSelfPresenceUpdate, handlePartnerPresenceUpdate);
   startChatSubscription();
   startVideoAndQueueSubscriptions();
+  startSpotifySubscription();
   startScreenShareSubscription();
   startDoodleSubscription();
   startWatchlistSubscription();
@@ -262,6 +296,8 @@ function enterRoom() {
 async function leaveRoom(doSignOut = true) {
   roomActive = false;
   stopPresenceEngine();
+  stopSpotifyNowPlayingSync();
+  stopAllAmbient();
   destroyChat();
   destroyPlayer();
 
@@ -354,9 +390,13 @@ function handleSelfPresenceUpdate(info) {
   toggleText.textContent = isAway ? 'Away' : 'Online';
   descEl.textContent = isAway ? 'Showing as Away' : 'Online live right now';
 
-  if (info.mood?.label) {
+  selfSpotifyNowPlaying = info.spotifyNowPlaying || null;
+  if (selfSpotifyNowPlaying?.title) {
+    moodEl.textContent = `Listening · ${selfSpotifyNowPlaying.title}`;
+  } else if (info.mood?.label) {
     moodEl.textContent = info.mood.label;
   }
+  updateHomeNowPlayingBanner();
   syncTogetherState();
 }
 
@@ -370,6 +410,7 @@ function handlePartnerPresenceUpdate(info) {
 
   partnerLastReadAt = info.lastReadAt || 0;
   partnerIsOnline = info.isOnline;
+  partnerSpotifyNowPlaying = info.spotifyNowPlaying || null;
 
   pill.classList.toggle('is-online', info.state === 'online');
   pill.classList.toggle('is-away', info.state === 'away');
@@ -379,7 +420,11 @@ function handlePartnerPresenceUpdate(info) {
   const serverNow = getEstimatedServerNow();
 
   if (info.state === 'online') {
-    activityEl.textContent = `Online · ${info.activity || 'In the space'}`;
+    if (partnerSpotifyNowPlaying?.title) {
+      activityEl.textContent = `Listening · ${partnerSpotifyNowPlaying.title}`;
+    } else {
+      activityEl.textContent = `Online · ${info.activity || 'In the space'}`;
+    }
     if (miniStatus) miniStatus.textContent = `${partnerName} is online`;
   } else if (info.state === 'away') {
     activityEl.textContent = 'Away · In another tab';
@@ -389,6 +434,8 @@ function handlePartnerPresenceUpdate(info) {
     activityEl.textContent = seenLabel;
     if (miniStatus) miniStatus.textContent = seenLabel;
   }
+
+  updateHomeNowPlayingBanner();
 
   if (info.isOnline && info.mood?.label) {
     moodChip.textContent = info.mood.label;
@@ -655,6 +702,10 @@ function wireStaticRoomControls() {
     if (!statusPopover.contains(e.target) && !selfPill.contains(e.target)) statusPopover.classList.add('hidden');
     if (!settingsPopover.contains(e.target) && !settingsBtn.contains(e.target)) settingsPopover.classList.add('hidden');
 
+    const ambPop = document.getElementById('ambience-popover');
+    const ambBtn = document.getElementById('btn-ambience');
+    if (ambPop && !ambPop.contains(e.target) && !ambBtn.contains(e.target)) ambPop.classList.add('hidden');
+
     const emojiPicker = document.getElementById('emoji-picker');
     const emojiBtn = document.getElementById('btn-emoji');
     if (emojiPicker && !emojiPicker.contains(e.target) && !emojiBtn.contains(e.target)) emojiPicker.classList.add('hidden');
@@ -665,6 +716,8 @@ function wireStaticRoomControls() {
     }
   });
 
+  wireAmbienceControls();
+  wireSpotifyControls();
   wireChatControls();
   wireVideoAndNetflixControls();
   wireScreenShareControls();
@@ -1093,9 +1146,12 @@ function renderMessages(container, messages, user) {
     } else if (msg.type === 'image' || msg.imageUrl) {
       messageBody = `<img class="chat-photo" src="${msg.imageUrl}" alt="Shared photo" loading="lazy" />${msg.text ? `<div class="chat-photo-caption">${linkifyText(msg.text)}</div>` : ''}`;
     } else {
-      const ytId = extractYouTubeId((msg.text || '').match(/https?:\/\/[^\s]+/)?.[0] || '');
+      const matchedUrl = (msg.text || '').match(/https?:\/\/[^\s]+/)?.[0] || '';
+      const ytId = extractYouTubeId(matchedUrl);
+      const spParsed = parseSpotifyInput(matchedUrl);
       const ytCard = ytId ? `<div class="chat-yt-card"><img src="${getYouTubeThumb(ytId)}" alt="" loading="lazy" /><div class="chat-yt-card-footer"><span>YouTube Video</span><button type="button" class="btn-watch-from-chat" data-yt-id="${ytId}">Watch</button></div></div>` : '';
-      messageBody = `${linkifyText(msg.text)}${ytCard}`;
+      const spCard = spParsed ? `<div class="chat-spotify-card"><span>Spotify ${escapeText(spParsed.type)}</span><button type="button" class="btn-play-spotify-chat" data-sp-url="${escapeText(spParsed.url)}">Play in Room</button></div>` : '';
+      messageBody = `${linkifyText(msg.text)}${ytCard}${spCard}`;
     }
 
     const isSeen = isMine && msg.id === lastMyMsgId && partnerLastReadAt >= (tsMs - 2000);
@@ -1190,6 +1246,18 @@ function renderMessages(container, messages, user) {
       });
     }
 
+    const playSpBtn = div.querySelector('.btn-play-spotify-chat');
+    if (playSpBtn) {
+      playSpBtn.addEventListener('click', async () => {
+        const parsed = parseSpotifyInput(playSpBtn.dataset.spUrl);
+        if (!parsed) return;
+        switchRoomPage('cinema');
+        switchSourceTab('spotify');
+        const meta = await fetchSpotifyMeta(parsed.url, parsed.type);
+        await playSpotifyInRoom(parsed, meta);
+      });
+    }
+
     const voiceBtn = div.querySelector('.voice-play-btn');
     if (voiceBtn) voiceBtn.addEventListener('click', (e) => { e.stopPropagation(); handleVoicePlayback(msg.id, voiceBtn.dataset.url, voiceBtn); });
 
@@ -1264,6 +1332,7 @@ function formatAudioTime(seconds) {
 // ─── Left Rail Navigation + Watch Mode ───
 const SOURCE_ACTIVITIES = {
   youtube: 'Watching together',
+  spotify: 'Listening to Spotify',
   netflix: 'In Netflix Sync',
   screenshare: 'In Screen Share',
   doodle: 'Playing Doodle',
@@ -1312,6 +1381,7 @@ function switchSourceTab(source) {
 
   const panels = {
     youtube: document.getElementById('watch-toolbar'),
+    spotify: document.getElementById('spotify-panel'),
     netflix: document.getElementById('netflix-panel'),
     screenshare: document.getElementById('screenshare-panel'),
     doodle: document.getElementById('doodle-panel'),
@@ -1330,9 +1400,9 @@ function switchSourceTab(source) {
     document.getElementById('watch-queue-card').classList.remove('hidden');
   }
 
-  const hidePlayer = source === 'netflix' || source === 'doodle' || source === 'watchlist';
+  const hidePlayer = source === 'spotify' || source === 'netflix' || source === 'doodle' || source === 'watchlist';
   document.getElementById('player-container').classList.toggle('hidden', hidePlayer);
-  document.getElementById('stage-footer-bar').classList.toggle('hidden', source === 'doodle' || source === 'watchlist');
+  document.getElementById('stage-footer-bar').classList.toggle('hidden', source === 'spotify' || source === 'doodle' || source === 'watchlist');
 
   if (source === 'screenshare') {
     const sp = document.getElementById('screenshare-player');
@@ -2089,12 +2159,349 @@ function renderWatchlist(items, highlightedId = null, scanningId = null) {
   });
 }
 
+// ─── Cozy Ambient Sound Mixer UI ───
+function wireAmbienceControls() {
+  const ambBtn = document.getElementById('btn-ambience');
+  const ambPop = document.getElementById('ambience-popover');
+  const presetsWrap = document.getElementById('ambience-presets');
+  const slidersWrap = document.getElementById('ambience-sliders');
+  const muteBtn = document.getElementById('btn-ambience-mute');
+  const activeDot = document.getElementById('ambience-active-dot');
+
+  if (!ambBtn || !ambPop) return;
+
+  function syncAmbienceUI() {
+    const cur = getAmbientLevels();
+    const playing = isAnyAmbientActive();
+    ambBtn.classList.toggle('is-playing', playing);
+    activeDot?.classList.toggle('hidden', !playing);
+    muteBtn.classList.toggle('muted', isAmbientMasterMuted());
+    muteBtn.textContent = isAmbientMasterMuted() ? 'Unmute' : 'Mute';
+
+    AMBIENT_CHANNELS.forEach(ch => {
+      const slider = document.getElementById(`amb-slider-${ch.id}`);
+      const valEl = document.getElementById(`amb-val-${ch.id}`);
+      if (slider) slider.value = String(cur[ch.id] || 0);
+      if (valEl) valEl.textContent = `${cur[ch.id] || 0}%`;
+    });
+  }
+
+  // Render quick presets
+  presetsWrap.innerHTML = '';
+  AMBIENT_PRESETS.forEach(preset => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ambience-preset-btn';
+    btn.textContent = preset.name;
+    btn.addEventListener('click', () => {
+      if (isAmbientMasterMuted() && preset.id !== 'off') toggleAmbientMasterMute();
+      applyAmbientPreset(preset.levels);
+      presetsWrap.querySelectorAll('.ambience-preset-btn').forEach(b => b.classList.remove('active'));
+      if (preset.id !== 'off') btn.classList.add('active');
+      syncAmbienceUI();
+    });
+    presetsWrap.appendChild(btn);
+  });
+
+  // Render 4 independent volume sliders
+  slidersWrap.innerHTML = '';
+  AMBIENT_CHANNELS.forEach(ch => {
+    const row = document.createElement('div');
+    row.className = 'ambience-channel-row';
+    row.innerHTML = `
+      <div class="ambience-channel-head">
+        <span class="ambience-ch-title">
+          <span class="ambience-ch-dot" style="background:${ch.color}"></span>
+          <span>${escapeText(ch.name)}</span>
+        </span>
+        <span class="ambience-ch-val" id="amb-val-${ch.id}">0%</span>
+      </div>
+      <input type="range" min="0" max="100" value="0" class="ambience-range" id="amb-slider-${ch.id}" aria-label="${escapeText(ch.name)}" />
+    `;
+    const slider = row.querySelector('input');
+    slider.addEventListener('input', () => {
+      if (isAmbientMasterMuted() && Number(slider.value) > 0) toggleAmbientMasterMute();
+      setAmbientLevel(ch.id, Number(slider.value));
+      presetsWrap.querySelectorAll('.ambience-preset-btn').forEach(b => b.classList.remove('active'));
+      syncAmbienceUI();
+    });
+    slidersWrap.appendChild(row);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    toggleAmbientMasterMute();
+    syncAmbienceUI();
+  });
+
+  ambBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('status-popover')?.classList.add('hidden');
+    document.getElementById('settings-popover')?.classList.add('hidden');
+    ambPop.classList.toggle('hidden');
+  });
+
+  syncAmbienceUI();
+}
+
+// ─── Spotify Music Room + Optional Live OAuth PKCE ───
+function wireSpotifyControls() {
+  const urlInput = document.getElementById('spotify-url-input');
+  const playBtn = document.getElementById('btn-spotify-play');
+  const queueBtn = document.getElementById('btn-spotify-queue');
+  const toggleOauthBtn = document.getElementById('btn-toggle-spotify-connect');
+  const oauthCard = document.getElementById('spotify-oauth-card');
+  const clientIdInput = document.getElementById('spotify-client-id-input');
+  const authBtn = document.getElementById('btn-spotify-auth');
+  const disconnectBtn = document.getElementById('btn-spotify-disconnect');
+  const redirectEl = document.getElementById('spotify-redirect-uri');
+
+  if (redirectEl) redirectEl.textContent = `${window.location.origin}/`;
+
+  document.getElementById('btn-open-music-from-home')?.addEventListener('click', () => {
+    playSoftTap();
+    switchRoomPage('cinema');
+    switchSourceTab('spotify');
+  });
+
+  toggleOauthBtn?.addEventListener('click', () => {
+    oauthCard?.classList.toggle('hidden');
+    if (clientIdInput && !clientIdInput.value) {
+      clientIdInput.value = currentSpotifyRoom.clientId || getSavedSpotifyClientId();
+    }
+  });
+
+  playBtn?.addEventListener('click', async () => {
+    const parsed = parseSpotifyInput(urlInput.value);
+    if (!parsed) {
+      showToast({ title: 'Invalid Spotify link', message: 'Paste a Spotify track, album, or playlist URL.', variant: 'error' });
+      return;
+    }
+    playBtn.disabled = true;
+    playBtn.textContent = 'Loading…';
+    try {
+      const meta = await fetchSpotifyMeta(parsed.url, parsed.type);
+      await playSpotifyInRoom(parsed, meta);
+      urlInput.value = '';
+      showToast({ title: 'Now playing in Music Room', message: meta.title, variant: 'success', duration: 2400 });
+    } finally {
+      playBtn.disabled = false;
+      playBtn.textContent = 'Play';
+    }
+  });
+
+  urlInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); playBtn?.click(); }
+  });
+
+  queueBtn?.addEventListener('click', async () => {
+    const parsed = parseSpotifyInput(urlInput.value);
+    if (!parsed) {
+      showToast({ title: 'Paste a Spotify link first', duration: 2200 });
+      return;
+    }
+    const meta = await fetchSpotifyMeta(parsed.url, parsed.type);
+    await addToSpotifyQueue(currentSpotifyRoom.queue, parsed, meta);
+    urlInput.value = '';
+    showToast({ title: 'Added to Spotify Queue', message: meta.title, variant: 'success', duration: 2200 });
+  });
+
+  authBtn?.addEventListener('click', async () => {
+    const cid = (clientIdInput?.value || '').trim();
+    if (!cid) {
+      showToast({ title: 'Client ID required', message: 'Paste your Spotify App Client ID first.', variant: 'error' });
+      return;
+    }
+    try {
+      await saveSpotifyClientId(cid);
+      await startSpotifyPKCELogin(cid);
+    } catch (err) {
+      showToast({ title: 'Spotify connect error', message: err.message, variant: 'error' });
+    }
+  });
+
+  disconnectBtn?.addEventListener('click', async () => {
+    await disconnectSpotifyAccount();
+    selfSpotifyNowPlaying = null;
+    syncSpotifyAccountUI();
+    updateHomeNowPlayingBanner();
+    showToast({ title: 'Spotify disconnected', duration: 2200 });
+  });
+
+  syncSpotifyAccountUI();
+}
+
+function syncSpotifyAccountUI() {
+  const linked = isSpotifyLinked();
+  const btn = document.getElementById('btn-toggle-spotify-connect');
+  const btnText = document.getElementById('spotify-connect-btn-text');
+  const disconnectBtn = document.getElementById('btn-spotify-disconnect');
+  const authBtn = document.getElementById('btn-spotify-auth');
+  const liveBanner = document.getElementById('spotify-self-live-banner');
+  const liveText = document.getElementById('spotify-self-live-text');
+
+  btn?.classList.toggle('connected', linked);
+  if (btnText) btnText.textContent = linked ? 'Spotify Linked' : 'Link Spotify';
+  disconnectBtn?.classList.toggle('hidden', !linked);
+  if (authBtn) authBtn.textContent = linked ? 'Reconnect' : 'Connect Account';
+  liveBanner?.classList.toggle('hidden', !linked);
+  if (liveText) {
+    liveText.textContent = selfSpotifyNowPlaying?.title
+      ? `Live on your profile: ${selfSpotifyNowPlaying.title} — ${selfSpotifyNowPlaying.artist || ''}`
+      : 'Connected — play anything on Spotify to show it live on your profile';
+  }
+}
+
+function startSpotifySubscription() {
+  const unsub = watchSpotifyRoom((roomData) => {
+    currentSpotifyRoom = roomData;
+    const cidInput = document.getElementById('spotify-client-id-input');
+    if (cidInput && roomData.clientId && !cidInput.value) {
+      cidInput.value = roomData.clientId;
+    }
+    renderSpotifyRoom(roomData);
+    updateHomeNowPlayingBanner();
+  });
+  roomCleanups.push(unsub);
+
+  if (isSpotifyLinked()) {
+    startSpotifyNowPlayingSync((np) => {
+      selfSpotifyNowPlaying = np;
+      syncSpotifyAccountUI();
+      updateHomeNowPlayingBanner();
+    });
+  }
+  syncSpotifyAccountUI();
+}
+
+function renderSpotifyRoom(roomData) {
+  const emptyEl = document.getElementById('spotify-empty');
+  const activeWrap = document.getElementById('spotify-active-wrap');
+  const titleEl = document.getElementById('spotify-room-title');
+  const byEl = document.getElementById('spotify-room-by');
+  const iframe = document.getElementById('spotify-embed-iframe');
+  const qCount = document.getElementById('spotify-queue-count');
+  const qList = document.getElementById('spotify-queue-list');
+
+  const cur = roomData.current;
+  if (cur && cur.id && cur.type) {
+    emptyEl?.classList.add('hidden');
+    activeWrap?.classList.remove('hidden');
+    if (titleEl) titleEl.textContent = cur.title || `Spotify ${cur.type}`;
+    if (byEl) byEl.textContent = cur.startedByName ? `Started by ${cur.startedByName}` : '';
+
+    const key = `${cur.type}:${cur.id}`;
+    if (iframe && key !== lastRenderedSpotifyEmbedKey) {
+      lastRenderedSpotifyEmbedKey = key;
+      iframe.src = getSpotifyEmbedUrl(cur.type, cur.id);
+      iframe.classList.toggle('is-playlist', cur.type === 'playlist' || cur.type === 'album');
+    }
+  } else {
+    emptyEl?.classList.remove('hidden');
+    activeWrap?.classList.add('hidden');
+  }
+
+  const queue = roomData.queue || [];
+  if (qCount) qCount.textContent = String(queue.length);
+  if (!qList) return;
+
+  if (queue.length === 0) {
+    qList.innerHTML = '<div class="spotify-queue-empty">Queue is empty — paste any Spotify link and tap + Queue.</div>';
+    return;
+  }
+
+  qList.innerHTML = '';
+  queue.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'spotify-queue-item';
+    row.innerHTML = `
+      ${item.thumbnail ? `<img class="spotify-q-thumb" src="${escapeText(item.thumbnail)}" alt="" loading="lazy" />` : '<div class="spotify-q-thumb"></div>'}
+      <div class="spotify-q-info">
+        <div class="spotify-q-title">${escapeText(item.title)}</div>
+        <div class="spotify-q-meta">${escapeText(item.type)} · added by ${escapeText(item.addedByName || '')}</div>
+      </div>
+      <button type="button" class="queue-remove-btn" title="Remove">&times;</button>
+    `;
+    row.addEventListener('click', async (e) => {
+      if (e.target.closest('.queue-remove-btn')) return;
+      await playSpotifyInRoom({ type: item.type, id: item.id, url: item.url }, { title: item.title, thumbnail: item.thumbnail });
+      await removeFromSpotifyQueue(currentSpotifyRoom.queue, item.uid);
+    });
+    row.querySelector('.queue-remove-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeFromSpotifyQueue(currentSpotifyRoom.queue, item.uid);
+    });
+    qList.appendChild(row);
+  });
+}
+
+function updateHomeNowPlayingBanner() {
+  const banner = document.getElementById('home-now-playing');
+  const art = document.getElementById('home-np-art');
+  const fallback = document.getElementById('home-np-fallback');
+  const label = document.getElementById('home-np-label');
+  const title = document.getElementById('home-np-title');
+  const sub = document.getElementById('home-np-sub');
+  if (!banner) return;
+
+  const partnerName = getPartnerName() || 'Partner';
+  let display = null;
+
+  if (partnerSpotifyNowPlaying?.title) {
+    display = {
+      label: `${partnerName} is listening on Spotify`,
+      title: partnerSpotifyNowPlaying.title,
+      sub: partnerSpotifyNowPlaying.artist || 'Live Spotify',
+      art: partnerSpotifyNowPlaying.albumArt || ''
+    };
+  } else if (selfSpotifyNowPlaying?.title) {
+    display = {
+      label: 'You are listening on Spotify',
+      title: selfSpotifyNowPlaying.title,
+      sub: selfSpotifyNowPlaying.artist || 'Live Spotify',
+      art: selfSpotifyNowPlaying.albumArt || ''
+    };
+  } else if (currentSpotifyRoom.current?.title) {
+    display = {
+      label: 'Shared Spotify Music Room',
+      title: currentSpotifyRoom.current.title,
+      sub: currentSpotifyRoom.current.startedByName ? `Queued by ${currentSpotifyRoom.current.startedByName}` : 'Listening together',
+      art: currentSpotifyRoom.current.thumbnail || ''
+    };
+  }
+
+  banner.classList.toggle('hidden', !display);
+  if (!display) return;
+
+  if (label) label.textContent = display.label;
+  if (title) title.textContent = display.title;
+  if (sub) sub.textContent = display.sub;
+
+  if (display.art && art) {
+    art.src = display.art;
+    art.classList.remove('hidden');
+    fallback?.classList.add('hidden');
+  } else {
+    art?.classList.add('hidden');
+    fallback?.classList.remove('hidden');
+  }
+}
+
 // ─── Bootstrap ───
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   applyTheme(getSavedTheme());
   document.body.setAttribute('data-bg-mode', localStorage.getItem('adam_lina_bg_mode') || 'on');
   initLivingCanvas('starfield-canvas');
   initLogin();
+
+  // Complete Spotify PKCE redirect if returning from Spotify OAuth
+  const spRedirect = await handleSpotifyRedirectIfPresent();
+  if (spRedirect.handled) {
+    if (spRedirect.success) {
+      setTimeout(() => showToast({ title: 'Spotify connected', message: 'Your live Now Playing will sync automatically.', variant: 'online', duration: 4000 }), 600);
+    } else if (spRedirect.error) {
+      setTimeout(() => showToast({ title: 'Spotify link cancelled', message: spRedirect.error, variant: 'error', duration: 4000 }), 600);
+    }
+  }
 
   let firstAuth = false;
   onAuthChange((user) => {

@@ -189,6 +189,7 @@ function computePartnerPresence(raw) {
     state,
     mood: isTrulyOnline ? (raw.mood || null) : null,
     activity: isTrulyOnline ? (raw.activity || 'In the space') : '',
+    spotifyNowPlaying: isTrulyOnline ? (raw.spotifyNowPlaying || null) : null,
     lastSeenMs,
     lastReadAt
   };
@@ -200,7 +201,8 @@ function computeSelfPresence(raw) {
     isOnline: true,
     state: isAway ? 'away' : 'online',
     mood: raw?.mood || myPresenceState.mood,
-    activity: raw?.activity || myPresenceState.activity
+    activity: raw?.activity || myPresenceState.activity,
+    spotifyNowPlaying: raw?.spotifyNowPlaying || null
   };
 }
 
