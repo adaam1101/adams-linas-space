@@ -60,6 +60,13 @@ import {
 } from './player.js';
 import { createEmojiPicker } from './emoji.js';
 import { startScreenSharing, listenForIncomingShare, stopScreenSharing } from './screenShare.js';
+import {
+  canHostMusicAudioStream,
+  isHostingMusicStream,
+  startHostingMusicStream,
+  stopHostingMusicStream,
+  listenForIncomingMusicStream
+} from './musicStream.js';
 import { db } from './firebase.js';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import {
@@ -2327,6 +2334,57 @@ let lastHandledRemoteCmdId = '';
 let guestAudio = null;
 let guestAudioTrack = null;
 let hostLibrarySyncedOnce = false;
+let liveMusicStreamActive = false;
+let liveMusicStreamHostName = '';
+
+async function playAudiblePreviewForTrack(item) {
+  if (!item?.title) return false;
+  if (item.previewUrl) {
+    return playGuestAudioTrack(item);
+  }
+  const q = `${item.title} ${item.artist || ''}`.trim();
+  const res = await searchPublicMusicCatalog(q);
+  const match = res.ok ? (res.data?.tracks || []).find(t => t.previewUrl) : null;
+  if (match) {
+    return playGuestAudioTrack({
+      ...item,
+      previewUrl: match.previewUrl,
+      thumbnail: item.thumbnail || match.thumbnail
+    });
+  }
+  return false;
+}
+
+function updateStreamHostButtonUI(statusText = '') {
+  const btn = document.getElementById('btn-stream-music-audio');
+  const txt = document.getElementById('stream-audio-btn-text');
+  if (!btn) return;
+  const streaming = isHostingMusicStream();
+  btn.classList.toggle('is-streaming', streaming);
+  if (txt) {
+    txt.textContent = statusText || (streaming ? 'Streaming Live' : 'Stream Audio');
+  }
+}
+
+function unlockLiveMusicAudioPlayback() {
+  const audioEl = document.getElementById('live-music-stream-audio');
+  const unlockBtn = document.getElementById('btn-unlock-live-audio');
+  const textEl = document.getElementById('live-audio-listener-text');
+  if (!audioEl || !audioEl.srcObject) return;
+
+  audioEl.muted = playerMuted;
+  audioEl.volume = (lastPlayerVolume || 75) / 100;
+  audioEl.play()
+    .then(() => {
+      unlockBtn?.classList.add('hidden');
+      if (textEl) textEl.textContent = `Listening live with ${liveMusicStreamHostName || getPartnerName() || 'Partner'} · Stereo`;
+      renderInteractivePlayerDeck();
+    })
+    .catch(() => {
+      unlockBtn?.classList.remove('hidden');
+      if (textEl) textEl.textContent = `${liveMusicStreamHostName || getPartnerName() || 'Partner'} is streaming live music`;
+    });
+}
 
 function stopGuestAudio() {
   if (guestAudio) {
@@ -2593,15 +2651,25 @@ async function playSpotifyEverywhere(item, { uris = null } = {}) {
     }, 600);
     showToast({ title: 'Playing full track', message: item.title, variant: 'success', duration: 2200 });
   } else {
-    // Guest without Spotify login: never ask for email! Show Spotify Embed & notify host if active
-    document.getElementById('spotify-embed-fallback')?.classList.remove('hidden');
-    const embedBtn = document.getElementById('btn-toggle-embed-fallback');
-    if (embedBtn) embedBtn.textContent = 'Hide Embed';
-    if (currentSpotifyRoom.hostKey) {
+    // Guest without Spotify login: never ask for email!
+    // 1. If partner is streaming live audio, let partner's Spotify play the full song over WebRTC!
+    if (liveMusicStreamActive && currentSpotifyRoom.hostKey) {
       await sendRoomRemoteCommand('play', { item: { id: item.id, type: item.type, title: item.title, artist: item.artist || '' } });
-      showToast({ title: `Playing in ${currentSpotifyRoom.hostName || 'room'}'s Lounge`, message: item.title, variant: 'success', duration: 2200 });
+      showToast({ title: `Playing live with ${currentSpotifyRoom.hostName || 'Partner'}`, message: item.title, variant: 'success', duration: 2200 });
     } else {
-      showToast({ title: 'Loaded in Music Lounge', message: item.title, variant: 'success', duration: 2200 });
+      // 2. Otherwise ALSO play audible preview immediately on Lina's own speakers so she NEVER hears silence!
+      if (currentSpotifyRoom.hostKey) {
+        sendRoomRemoteCommand('play', { item: { id: item.id, type: item.type, title: item.title, artist: item.artist || '' } });
+      }
+      const playedLocally = await playAudiblePreviewForTrack(item);
+      document.getElementById('spotify-embed-fallback')?.classList.remove('hidden');
+      const embedBtn = document.getElementById('btn-toggle-embed-fallback');
+      if (embedBtn) embedBtn.textContent = 'Hide Embed';
+      if (playedLocally) {
+        showToast({ title: 'Playing audio', message: `${item.title} (ask ${currentSpotifyRoom.hostName || 'Adam'} to tap Stream Audio for full live songs)`, duration: 3600 });
+      } else {
+        showToast({ title: 'Loaded in Spotify player below', message: item.title, variant: 'success', duration: 2400 });
+      }
     }
   }
 }
@@ -3270,6 +3338,61 @@ function wireSpotifyControls() {
     }
   });
 
+  // Stream Live Tab Audio Button (Adam's PC -> Lina's Phone & PC)
+  const streamAudioBtn = document.getElementById('btn-stream-music-audio');
+  if (streamAudioBtn) {
+    if (!canHostMusicAudioStream()) {
+      streamAudioBtn.classList.add('hidden');
+    } else {
+      streamAudioBtn.addEventListener('click', async () => {
+        if (isHostingMusicStream()) {
+          await stopHostingMusicStream();
+          updateStreamHostButtonUI();
+          showToast({ title: 'Stopped live audio stream', duration: 2200 });
+          return;
+        }
+        streamAudioBtn.disabled = true;
+        updateStreamHostButtonUI('Pick This Tab…');
+        try {
+          await startHostingMusicStream({
+            onStateChange: (state) => {
+              if (state === 'connected') {
+                updateStreamHostButtonUI(`Live · ${getPartnerName()} Listening`);
+                showToast({ title: `${getPartnerName()} is now hearing your music live!`, variant: 'online', duration: 3500 });
+              } else if (state === 'connecting') {
+                updateStreamHostButtonUI('Connecting…');
+              } else if (state === 'disconnected' || state === 'failed') {
+                updateStreamHostButtonUI('Streaming Live');
+              }
+            },
+            onEnded: () => {
+              updateStreamHostButtonUI();
+              showToast({ title: 'Music audio stream ended', duration: 2200 });
+            }
+          });
+          updateStreamHostButtonUI('Streaming Live');
+          showToast({
+            title: 'Live Music Audio ON',
+            message: `${getPartnerName()} can now hear your full Spotify songs live on phone & PC.`,
+            variant: 'online',
+            duration: 4500
+          });
+        } catch (err) {
+          updateStreamHostButtonUI();
+          if (err?.name !== 'NotAllowedError') {
+            showToast({ title: 'Audio stream error', message: err.message, variant: 'error', duration: 5500 });
+          }
+        } finally {
+          streamAudioBtn.disabled = false;
+        }
+      });
+    }
+  }
+
+  document.getElementById('btn-unlock-live-audio')?.addEventListener('click', () => {
+    unlockLiveMusicAudioPlayback();
+  });
+
   // Full Interactive Player Deck Controls
   document.getElementById('btn-toggle-url-bar')?.addEventListener('click', () => {
     const drawer = document.getElementById('spotify-url-drawer');
@@ -3318,13 +3441,29 @@ function wireSpotifyControls() {
 
     // 2. Unlinked guest (Lina) — NEVER redirect to Spotify email login!
     if (!isSpotifyLinked()) {
-      const embedBox = document.getElementById('spotify-embed-fallback');
-      if (currentSpotifyRoom.current) embedBox?.classList.remove('hidden');
-      if (currentSpotifyRoom.hostKey) {
+      // If Adam is streaming live audio, unlock her audio or toggle remote playback!
+      const liveAudioEl = document.getElementById('live-music-stream-audio');
+      if (liveMusicStreamActive && liveAudioEl?.srcObject) {
+        if (liveAudioEl.paused) {
+          unlockLiveMusicAudioPlayback();
+          return;
+        }
         await sendRoomRemoteCommand('toggle');
-        showToast({ title: `Sent Play/Pause to ${currentSpotifyRoom.hostName || 'room'}`, duration: 1800 });
+        showToast({ title: `Toggled live playback with ${currentSpotifyRoom.hostName || 'Adam'}`, duration: 1800 });
+        return;
+      }
+
+      // Otherwise play audible preview right on Lina's speakers so she ALWAYS hears music!
+      if (currentSpotifyRoom.current) {
+        const played = await playAudiblePreviewForTrack(currentSpotifyRoom.current);
+        document.getElementById('spotify-embed-fallback')?.classList.remove('hidden');
+        if (played) {
+          showToast({ title: 'Playing preview', message: `Ask ${currentSpotifyRoom.hostName || 'Adam'} to tap "Stream Audio" for full live songs`, duration: 3600 });
+        } else if (currentSpotifyRoom.hostKey) {
+          await sendRoomRemoteCommand('toggle');
+        }
       } else {
-        showToast({ title: 'Pick any song in Browse to play', duration: 2200 });
+        showToast({ title: 'Pick any song in Browse or Liked to play', duration: 2200 });
       }
       return;
     }
@@ -3454,6 +3593,11 @@ function wireSpotifyControls() {
     if (volPctEl) volPctEl.textContent = `${clean}%`;
     muteBtn?.classList.toggle('is-muted', clean === 0);
     if (guestAudio) guestAudio.volume = clean / 100;
+    const liveAudioEl = document.getElementById('live-music-stream-audio');
+    if (liveAudioEl) {
+      liveAudioEl.volume = clean / 100;
+      liveAudioEl.muted = clean === 0;
+    }
     clearTimeout(volDebounce);
     volDebounce = setTimeout(() => {
       if (isSpotifyLinked() && hasSpotifyPlaybackScopes()) setSpotifyVolume(clean);
@@ -3634,13 +3778,73 @@ function startSpotifySubscription() {
       renderInteractivePlayerDeck();
     }
   }, 500);
+  const unsubMusicStream = listenForIncomingMusicStream({
+    onStream: (stream, senderName) => {
+      liveMusicStreamActive = true;
+      liveMusicStreamHostName = senderName || getPartnerName() || 'Partner';
+      stopGuestAudio();
+
+      const audioEl = document.getElementById('live-music-stream-audio');
+      const banner = document.getElementById('live-audio-listener-banner');
+      const textEl = document.getElementById('live-audio-listener-text');
+      const unlockBtn = document.getElementById('btn-unlock-live-audio');
+
+      if (audioEl) {
+        audioEl.srcObject = stream;
+        audioEl.muted = false;
+        audioEl.volume = (lastPlayerVolume || 75) / 100;
+      }
+      banner?.classList.remove('hidden');
+      if (textEl) textEl.textContent = `${liveMusicStreamHostName} is streaming live music`;
+
+      // Hide Spotify Embed fallback while live stereo stream is active so audio never doubles!
+      document.getElementById('spotify-embed-fallback')?.classList.add('hidden');
+      const embedBtn = document.getElementById('btn-toggle-embed-fallback');
+      if (embedBtn) embedBtn.textContent = 'Embed';
+
+      unlockLiveMusicAudioPlayback();
+
+      showToast({
+        title: `${liveMusicStreamHostName} started live music`,
+        message: 'Tap Listen to hear full songs live in stereo.',
+        variant: 'online',
+        duration: 6000,
+        actionLabel: 'Listen',
+        onAction: () => {
+          switchRoomPage('music');
+          unlockLiveMusicAudioPlayback();
+        }
+      });
+    },
+    onStatus: (status, senderName) => {
+      const banner = document.getElementById('live-audio-listener-banner');
+      const textEl = document.getElementById('live-audio-listener-text');
+      if (status === 'connecting') {
+        banner?.classList.remove('hidden');
+        if (textEl) textEl.textContent = `Connecting to ${senderName || 'partner'}'s live audio…`;
+      }
+    },
+    onEnded: () => {
+      liveMusicStreamActive = false;
+      liveMusicStreamHostName = '';
+      const audioEl = document.getElementById('live-music-stream-audio');
+      if (audioEl) { audioEl.pause(); audioEl.srcObject = null; }
+      document.getElementById('live-audio-listener-banner')?.classList.add('hidden');
+      document.getElementById('btn-unlock-live-audio')?.classList.add('hidden');
+      renderInteractivePlayerDeck();
+    }
+  });
+  roomCleanups.push(unsubMusicStream);
+
   roomCleanups.push(() => {
     clearInterval(playerTickerInterval);
     playerTickerInterval = null;
     stopGuestAudio();
+    stopHostingMusicStream();
     destroySpotifyWebPlayer();
     playerInitStarted = false;
     hostLibrarySyncedOnce = false;
+    liveMusicStreamActive = false;
   });
 
   if (isSpotifyLinked()) {

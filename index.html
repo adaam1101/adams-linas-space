@@ -770,6 +770,10 @@
                 <span class="music-topbar-title">Music Lounge</span>
               </div>
               <div class="music-topbar-actions">
+                <button type="button" class="btn-stream-audio" id="btn-stream-music-audio" title="Stream full Spotify audio live to your partner's phone & PC">
+                  <span class="stream-dot" aria-hidden="true"></span>
+                  <span id="stream-audio-btn-text">Stream Audio</span>
+                </button>
                 <button type="button" class="btn-ghost-sm" id="btn-toggle-url-bar" title="Paste a Spotify URL">+ Link</button>
                 <button type="button" class="btn-spotify-connect" id="btn-toggle-spotify-connect">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg>
@@ -777,6 +781,7 @@
                 </button>
               </div>
             </div>
+            <audio id="live-music-stream-audio" autoplay playsinline class="hidden"></audio>
 
             <!-- COLLAPSIBLE PASTE-LINK DRAWER -->
             <div class="spotify-url-drawer glass-card hidden" id="spotify-url-drawer">
@@ -817,6 +822,15 @@
             <!-- 2. VERTICAL HERO MUSIC PLAYER CARD -->
             <section class="music-player-hero glass-card" id="music-player-card">
               <div class="deck-art-ambient" id="deck-art-ambient" aria-hidden="true"></div>
+
+              <!-- Live Stereo Audio Stream Banner (shown on Lina's PC/Phone when Adam streams audio) -->
+              <div class="live-audio-listener-banner hidden" id="live-audio-listener-banner">
+                <div class="listener-banner-left">
+                  <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span id="live-audio-listener-text">Live stereo music connected</span>
+                </div>
+                <button type="button" class="btn-spotify-action hidden" id="btn-unlock-live-audio">Tap to Hear Live</button>
+              </div>
 
               <!-- One-click scope activation banner when full playback scopes aren't approved yet -->
               <div class="full-player-upgrade-bar hidden" id="full-player-upgrade-bar">
