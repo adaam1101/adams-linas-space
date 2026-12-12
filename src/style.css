@@ -237,7 +237,7 @@ button:active:not(:disabled) { transform: scale(0.96); }
 .splash-text { color: var(--text-secondary); font-size: 0.86rem; letter-spacing: 0.3px; }
 
 /* ---------- Screens ---------- */
-.screen { display: none; position: relative; z-index: 1; height: 100dvh; height: 100%; }
+.screen { display: none; position: relative; z-index: 1; height: 100%; height: 100dvh; }
 .screen.active { display: flex; }
 
 /* ============================================================
@@ -1446,9 +1446,12 @@ body.user-lina .chat-input-bar input[type="text"]:focus { border-color: var(--li
 }
 
 /* ============================================================
-   RESPONSIVE & REDUCED MOTION
+   RESPONSIVE MOBILE-FIRST POLISH & REDUCED MOTION
    ============================================================ */
-@media (hover: none) { .msg-actions { opacity: 0.72 !important; } }
+@media (hover: none) {
+  .msg-actions { opacity: 0.78 !important; }
+  .profile-card:hover { transform: none; }
+}
 
 @media (max-width: 1080px) {
   .brand-mark .room-title { display: none; }
@@ -1459,51 +1462,248 @@ body.user-lina .chat-input-bar input[type="text"]:focus { border-color: var(--li
   .desktop-only { display: none !important; }
   .mobile-view-bar { display: flex; }
 
-  .room-header { height: 54px; padding: 0 10px; gap: 6px; }
-  .presence-pill { padding: 3px 8px 3px 4px; gap: 6px; }
+  /* Prevent iOS Safari auto-zoom when tapping inputs */
+  input[type="text"],
+  input[type="password"],
+  input[type="url"],
+  select {
+    font-size: 16px !important;
+  }
+
+  .room-header {
+    height: auto;
+    min-height: 54px;
+    padding: 6px 10px;
+    padding-top: calc(6px + env(safe-area-inset-top));
+    gap: 6px;
+  }
+
+  .presence-hub {
+    flex: 1;
+    min-width: 0;
+    justify-content: center;
+    gap: 5px;
+  }
+  .presence-pill-wrap {
+    flex: 1;
+    min-width: 0;
+    max-width: 145px;
+  }
+  .presence-pill {
+    width: 100%;
+    padding: 4px 8px 4px 4px;
+    gap: 6px;
+    max-width: 145px;
+  }
+  .partner-pill {
+    flex: 1;
+    min-width: 0;
+  }
   .presence-avatar-wrap { width: 28px; height: 28px; }
-  .presence-sub { max-width: 84px; font-size: 0.67rem; }
+  .presence-sub { max-width: 100%; font-size: 0.66rem; }
   .presence-label { font-size: 0.75rem; }
   .live-tag, .partner-mood-chip { display: none !important; }
+  .bridge-track { width: 12px; }
+  .together-bridge.connected .bridge-track { width: 16px; }
+
+  .header-right { gap: 5px; }
+  .btn-icon { width: 36px; height: 36px; }
+
+  /* Fixed centered popovers on mobile so they never clip off-screen */
+  .status-popover,
+  .settings-popover {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: 380px;
+    margin: 0 auto;
+  }
 
   .room-body { flex-direction: column; }
 
+  /* Crisp labeled horizontal nav bar on mobile */
   .nav-rail {
     width: 100%;
     flex-direction: row;
-    justify-content: space-around;
-    padding: 5px 8px;
+    justify-content: space-between;
+    padding: 4px 8px;
     border-right: none;
     border-bottom: 1px solid var(--border-glass);
     gap: 4px;
   }
-  .rail-btn { flex: 1; width: auto; flex-direction: row; justify-content: center; padding: 6px; gap: 5px; }
-  .rail-btn svg { width: 15px; height: 15px; }
-  .rail-btn span { font-size: 0.72rem; }
+  .rail-btn {
+    flex: 1;
+    width: auto;
+    min-height: 44px;
+    flex-direction: column;
+    justify-content: center;
+    padding: 5px 2px;
+    gap: 2px;
+  }
+  .rail-btn svg { width: 17px; height: 17px; }
+  .rail-btn span { display: block !important; font-size: 0.64rem; line-height: 1.1; }
 
-  .room-body[data-mobile-view="split"] .video-section { flex: none; height: 46%; padding: 8px 10px; gap: 8px; }
-  .room-body[data-mobile-view="split"] .chat-section { width: 100%; flex: 1; min-height: 0; border-left: none; border-top: 1px solid var(--border-glass); }
-  .room-body[data-mobile-view="stage"] .video-section { flex: 1; height: 100%; padding: 8px 10px; }
+  /* Split / Stage / Chat mobile layout modes */
+  .room-body[data-mobile-view="split"] .video-section {
+    flex: none;
+    height: 45%;
+    min-height: 230px;
+    padding: 8px 10px 6px;
+    gap: 6px;
+  }
+  .room-body[data-mobile-view="split"] .chat-section {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border-left: none;
+    border-top: 1px solid var(--border-glass);
+  }
+  .room-body[data-mobile-view="stage"] .video-section {
+    flex: 1;
+    height: 100%;
+    padding: 10px;
+    gap: 8px;
+  }
   .room-body[data-mobile-view="stage"] .chat-section { display: none; }
   .room-body[data-mobile-view="chat"] .video-section,
   .room-body[data-mobile-view="chat"] .nav-rail { display: none; }
-  .room-body[data-mobile-view="chat"] .chat-section { width: 100%; flex: 1; height: 100%; border-left: none; }
+  .room-body[data-mobile-view="chat"] .chat-section {
+    width: 100%;
+    flex: 1;
+    height: 100%;
+    border-left: none;
+  }
 
-  .player-container { min-height: 170px; }
-  .profile-cards { flex-direction: column; gap: 1.2rem; }
-  .heart-divider { flex-direction: row; }
-  .divider-line { width: 28px; height: 1px; }
+  .player-container { min-height: 150px; border-radius: var(--radius-md); }
+  .player-placeholder { padding: 1rem; }
+  .placeholder-play-emblem { width: 46px; height: 46px; margin-bottom: 8px; }
+  .player-placeholder h3 { font-size: 0.96rem; }
+  .player-placeholder p { font-size: 0.78rem; }
+
+  /* Compact single-row stage footer on mobile */
+  .stage-footer-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+  }
+  .now-watching { font-size: 0.74rem; }
+  .quick-reactions-bar { gap: 0; flex-shrink: 0; }
+  .quick-react-btn { width: 29px; height: 29px; font-size: 0.96rem; }
+
+  /* Mobile-friendly Doodle canvas & scrollable palette */
+  .doodle-panel { min-height: 0; flex: 1; }
+  .doodle-container { padding: 8px; gap: 6px; }
+  .doodle-canvas-wrapper { min-height: 180px; }
+  .doodle-toolbar { padding: 7px; gap: 6px; }
+  .toolbar-group.colors {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .toolbar-group.colors::-webkit-scrollbar { display: none; }
+  .color-btn { flex-shrink: 0; width: 28px; height: 28px; }
+  .toolbar-bottom-row { gap: 6px; }
+  .btn-send-drawing { width: 100%; padding: 9px; }
+
+  /* Watchlist mobile polish */
+  .watchlist-panel { min-height: 0; flex: 1; }
+  .watchlist-container { padding: 12px; gap: 10px; }
+  .watchlist-link-in { max-width: none; flex: 1 1 100%; }
+
+  /* Netflix mobile polish */
+  .netflix-info { padding: 18px 14px; }
+  .panel-heading { font-size: 1.05rem; }
+
+  /* Chat mobile polish */
+  .chat-header { padding: 9px 12px; }
+  .chat-messages { padding: 10px 10px 14px; gap: 8px; }
+  .message { max-width: 88%; }
+  .message.mine .reaction-picker-popover { left: auto; right: 0; transform: none; }
+  .message.theirs .reaction-picker-popover { left: 0; right: auto; transform: none; }
+  .emoji-grid { grid-template-columns: repeat(6, 1fr); }
+
+  /* Mobile Toast centering */
+  .toast-container {
+    top: calc(58px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .brand-mark { display: none; }
-  .watch-toolbar { flex-direction: column; align-items: stretch; }
-  .watch-sub-controls { flex-wrap: wrap; }
-  .status-popover { left: -6px; width: calc(100vw - 24px); max-width: 300px; }
-  .stage-footer-bar { flex-direction: column; align-items: stretch; gap: 6px; }
-  .quick-reactions-bar { justify-content: space-around; }
-  .emoji-grid { grid-template-columns: repeat(6, 1fr); }
-  .rail-btn span { display: none; }
+
+  /* Side-by-side compact Login Cards so BOTH Adam & Lina fit above the fold without scrolling! */
+  #login-screen { padding: 14px; }
+  .login-container { padding: 0.75rem 0.25rem; }
+  .login-badge { margin-bottom: 1rem; font-size: 0.68rem; }
+  .login-header { margin-bottom: 1.8rem; }
+  .login-subtitle { font-size: 0.9rem; margin-top: 0.55rem; }
+
+  .profile-cards {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto;
+  }
+  .profile-card {
+    min-width: 0;
+    width: 100%;
+    padding: 1.35rem 0.75rem;
+    border-radius: var(--radius-lg);
+    gap: 0.65rem;
+  }
+  .avatar-photo-frame {
+    width: 82px;
+    height: 82px;
+  }
+  .profile-name { font-size: 1.08rem; }
+  .profile-hint { font-size: 0.73rem; }
+  .heart-divider { gap: 6px; }
+  .divider-line { height: 18px; }
+
+  /* Compact 2-row Watch Toolbar on small phones */
+  .watch-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px;
+  }
+  .watch-sub-switch {
+    width: 100%;
+    display: flex;
+  }
+  .sub-switch-btn { flex: 1; padding: 6px 8px; font-size: 0.76rem; }
+  .watch-sub-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .watch-sub-controls .url-input { padding: 8px 10px; }
+  .watch-sub-controls .btn-load { padding: 8px 12px; font-size: 0.8rem; }
+  .watch-sub-controls .btn-ghost-sm { padding: 8px 8px; font-size: 0.75rem; }
+  #btn-queue-yt { display: none; }
+
+  /* Screen Share overlay touch targets */
+  .player-overlay-controls { top: 8px; right: 8px; gap: 4px; }
+  .overlay-btn { padding: 6px 9px; font-size: 0.72rem; min-height: 34px; }
+}
+
+@media (max-width: 380px) {
+  .presence-pill { padding: 3px 6px 3px 3px; }
+  .presence-avatar-wrap { width: 25px; height: 25px; }
+  .presence-label { font-size: 0.7rem; }
+  .presence-sub { font-size: 0.62rem; }
+  .btn-icon { width: 32px; height: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

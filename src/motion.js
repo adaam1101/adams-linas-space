@@ -175,10 +175,11 @@ export function initLivingCanvas(canvasId = 'starfield-canvas') {
   };
 }
 
-// Smooth 3D tilt + cursor spotlight glow on interactive cards
+// Smooth 3D tilt + cursor spotlight glow on interactive cards (desktop pointer only)
 export function bindTiltCards(selector = '.profile-card') {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) return;
+  const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (reducedMotion || isTouch) return;
 
   document.querySelectorAll(selector).forEach(card => {
     card.addEventListener('mousemove', (e) => {

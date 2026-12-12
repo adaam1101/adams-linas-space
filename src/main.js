@@ -504,13 +504,19 @@ function wireStaticRoomControls() {
     if (!isTheater) clearUnread();
   });
 
+  // Keep chat scrolled smoothly when mobile soft keyboard opens
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (window.innerWidth <= 900) {
+        const cm = document.getElementById('chat-messages');
+        if (cm) cm.scrollTop = cm.scrollHeight;
+      }
+    });
+  }
+
   document.querySelectorAll('.mobile-view-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const view = btn.dataset.view;
-      document.querySelectorAll('.mobile-view-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      roomBody.setAttribute('data-mobile-view', view);
-      if (view === 'chat' || view === 'split') clearUnread();
+      setMobileViewMode(btn.dataset.view);
     });
   });
 
@@ -556,6 +562,16 @@ function wireStaticRoomControls() {
   wireScreenShareControls();
   wireDoodleControls();
   wireWatchlistControls();
+}
+
+function setMobileViewMode(view) {
+  const roomBody = document.getElementById('room-body');
+  if (!roomBody) return;
+  document.querySelectorAll('.mobile-view-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === view);
+  });
+  roomBody.setAttribute('data-mobile-view', view);
+  if (view === 'chat' || view === 'split') clearUnread();
 }
 
 function isChatCurrentlyHidden() {
@@ -1203,7 +1219,18 @@ function wireVideoAndNetflixControls() {
   document.querySelectorAll('.rail-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       playSoftTap();
-      switchSourceTab(btn.dataset.source);
+      const source = btn.dataset.source;
+      switchSourceTab(source);
+      // On mobile phones, give full-height Stage to Doodle/Netflix/List so they never feel cramped
+      if (window.innerWidth <= 900) {
+        const roomBody = document.getElementById('room-body');
+        const currentView = roomBody?.getAttribute('data-mobile-view');
+        if (source === 'doodle' || source === 'watchlist' || source === 'netflix') {
+          if (currentView === 'split') setMobileViewMode('stage');
+        } else if (currentView === 'stage' && (source === 'youtube' || source === 'screenshare')) {
+          setMobileViewMode('split');
+        }
+      }
     });
   });
 
@@ -1502,13 +1529,21 @@ function wireScreenShareControls() {
   const muteBtn = document.getElementById('btn-player-mute');
   const pc = document.getElementById('player-container');
 
+  const supportsDisplayCapture = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+  if (!supportsDisplayCapture) {
+    shareBtn.classList.add('hidden');
+    shareStatus.textContent = 'Ready to watch your partner’s live screen share here.';
+  }
+
   function handleStop() {
     isSharingScreen = false;
     sp.srcObject = null;
     shareBtn.disabled = false;
     shareBtn.textContent = 'Start Screen Share';
     shareBtn.classList.remove('sharing');
-    shareStatus.textContent = 'Share your browser tab, window, or full screen with audio.';
+    shareStatus.textContent = supportsDisplayCapture
+      ? 'Share your browser tab, window, or full screen with audio.'
+      : 'Ready to watch your partner’s live screen share here.';
     deactivateScreenshareView();
   }
 
@@ -1579,9 +1614,12 @@ function startScreenShareSubscription() {
       showToast({ title: `${senderName} started screen share`, variant: 'online', duration: 3200 });
     },
     () => {
+      const canShare = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
       sp.srcObject = null;
-      shareStatus.textContent = 'Share your browser tab, window, or full screen with audio.';
-      shareBtn.classList.remove('hidden');
+      shareStatus.textContent = canShare
+        ? 'Share your browser tab, window, or full screen with audio.'
+        : 'Ready to watch your partner’s live screen share here.';
+      if (canShare) shareBtn.classList.remove('hidden');
       deactivateScreenshareView();
     }
   );
