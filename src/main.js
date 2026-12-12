@@ -104,6 +104,7 @@ import {
 import {
   parseSpotifyInput,
   getSpotifyEmbedUrl,
+  getSpotifyRedirectUri,
   fetchSpotifyMeta,
   watchSpotifyRoom,
   playSpotifyInRoom,
@@ -1150,7 +1151,7 @@ function renderMessages(container, messages, user) {
       const ytId = extractYouTubeId(matchedUrl);
       const spParsed = parseSpotifyInput(matchedUrl);
       const ytCard = ytId ? `<div class="chat-yt-card"><img src="${getYouTubeThumb(ytId)}" alt="" loading="lazy" /><div class="chat-yt-card-footer"><span>YouTube Video</span><button type="button" class="btn-watch-from-chat" data-yt-id="${ytId}">Watch</button></div></div>` : '';
-      const spCard = spParsed ? `<div class="chat-spotify-card"><span>Spotify ${escapeText(spParsed.type)}</span><button type="button" class="btn-play-spotify-chat" data-sp-url="${escapeText(spParsed.url)}">Play in Room</button></div>` : '';
+      const spCard = spParsed ? `<div class="chat-spotify-card"><span class="chat-spotify-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.713 1.115a.623.623 0 0 1 .206.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/></svg><span>Spotify ${escapeText(spParsed.type)}</span></span><button type="button" class="btn-play-spotify-chat" data-sp-url="${escapeText(spParsed.url)}">Play in Room</button></div>` : '';
       messageBody = `${linkifyText(msg.text)}${ytCard}${spCard}`;
     }
 
@@ -2255,7 +2256,7 @@ function wireSpotifyControls() {
   const disconnectBtn = document.getElementById('btn-spotify-disconnect');
   const redirectEl = document.getElementById('spotify-redirect-uri');
 
-  if (redirectEl) redirectEl.textContent = `${window.location.origin}/`;
+  if (redirectEl) redirectEl.textContent = getSpotifyRedirectUri();
 
   document.getElementById('btn-open-music-from-home')?.addEventListener('click', () => {
     playSoftTap();
@@ -2307,6 +2308,8 @@ function wireSpotifyControls() {
 
   authBtn?.addEventListener('click', async () => {
     const cid = (clientIdInput?.value || '').trim();
+    const errEl = document.getElementById('spotify-error-banner');
+    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
     if (!cid) {
       showToast({ title: 'Client ID required', message: 'Paste your Spotify App Client ID first.', variant: 'error' });
       return;
@@ -2315,11 +2318,17 @@ function wireSpotifyControls() {
       await saveSpotifyClientId(cid);
       await startSpotifyPKCELogin(cid);
     } catch (err) {
-      showToast({ title: 'Spotify connect error', message: err.message, variant: 'error' });
+      if (errEl) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+      showToast({ title: 'Spotify connect error', message: err.message, variant: 'error', duration: 6000 });
     }
   });
 
   disconnectBtn?.addEventListener('click', async () => {
+    const errEl = document.getElementById('spotify-error-banner');
+    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
     await disconnectSpotifyAccount();
     selfSpotifyNowPlaying = null;
     syncSpotifyAccountUI();
@@ -2364,11 +2373,28 @@ function startSpotifySubscription() {
   roomCleanups.push(unsub);
 
   if (isSpotifyLinked()) {
-    startSpotifyNowPlayingSync((np) => {
-      selfSpotifyNowPlaying = np;
-      syncSpotifyAccountUI();
-      updateHomeNowPlayingBanner();
-    });
+    startSpotifyNowPlayingSync(
+      (np) => {
+        const errEl = document.getElementById('spotify-error-banner');
+        if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+        selfSpotifyNowPlaying = np;
+        syncSpotifyAccountUI();
+        updateHomeNowPlayingBanner();
+      },
+      (err) => {
+        const errEl = document.getElementById('spotify-error-banner');
+        if (errEl) {
+          errEl.textContent = `${err.title}: ${err.message}`;
+          errEl.classList.remove('hidden');
+        }
+        showToast({ title: err.title, message: err.message, variant: 'error', duration: 6000 });
+        if (err.code === 401) {
+          selfSpotifyNowPlaying = null;
+          updateHomeNowPlayingBanner();
+        }
+        syncSpotifyAccountUI();
+      }
+    );
   }
   syncSpotifyAccountUI();
 }
@@ -2378,6 +2404,7 @@ function renderSpotifyRoom(roomData) {
   const activeWrap = document.getElementById('spotify-active-wrap');
   const titleEl = document.getElementById('spotify-room-title');
   const byEl = document.getElementById('spotify-room-by');
+  const openLink = document.getElementById('spotify-room-open-link');
   const iframe = document.getElementById('spotify-embed-iframe');
   const qCount = document.getElementById('spotify-queue-count');
   const qList = document.getElementById('spotify-queue-list');
@@ -2388,6 +2415,7 @@ function renderSpotifyRoom(roomData) {
     activeWrap?.classList.remove('hidden');
     if (titleEl) titleEl.textContent = cur.title || `Spotify ${cur.type}`;
     if (byEl) byEl.textContent = cur.startedByName ? `Started by ${cur.startedByName}` : '';
+    if (openLink) openLink.href = cur.url || `https://open.spotify.com/${cur.type}/${cur.id}`;
 
     const key = `${cur.type}:${cur.id}`;
     if (iframe && key !== lastRenderedSpotifyEmbedKey) {
@@ -2441,6 +2469,7 @@ function updateHomeNowPlayingBanner() {
   const label = document.getElementById('home-np-label');
   const title = document.getElementById('home-np-title');
   const sub = document.getElementById('home-np-sub');
+  const spLink = document.getElementById('home-np-spotify-link');
   if (!banner) return;
 
   const partnerName = getPartnerName() || 'Partner';
@@ -2451,21 +2480,24 @@ function updateHomeNowPlayingBanner() {
       label: `${partnerName} is listening on Spotify`,
       title: partnerSpotifyNowPlaying.title,
       sub: partnerSpotifyNowPlaying.artist || 'Live Spotify',
-      art: partnerSpotifyNowPlaying.albumArt || ''
+      art: partnerSpotifyNowPlaying.albumArt || '',
+      url: partnerSpotifyNowPlaying.url || ''
     };
   } else if (selfSpotifyNowPlaying?.title) {
     display = {
       label: 'You are listening on Spotify',
       title: selfSpotifyNowPlaying.title,
       sub: selfSpotifyNowPlaying.artist || 'Live Spotify',
-      art: selfSpotifyNowPlaying.albumArt || ''
+      art: selfSpotifyNowPlaying.albumArt || '',
+      url: selfSpotifyNowPlaying.url || ''
     };
   } else if (currentSpotifyRoom.current?.title) {
     display = {
       label: 'Shared Spotify Music Room',
       title: currentSpotifyRoom.current.title,
       sub: currentSpotifyRoom.current.startedByName ? `Queued by ${currentSpotifyRoom.current.startedByName}` : 'Listening together',
-      art: currentSpotifyRoom.current.thumbnail || ''
+      art: currentSpotifyRoom.current.thumbnail || '',
+      url: currentSpotifyRoom.current.url || ''
     };
   }
 
@@ -2475,6 +2507,15 @@ function updateHomeNowPlayingBanner() {
   if (label) label.textContent = display.label;
   if (title) title.textContent = display.title;
   if (sub) sub.textContent = display.sub;
+
+  if (spLink) {
+    if (display.url) {
+      spLink.href = display.url;
+      spLink.classList.remove('hidden');
+    } else {
+      spLink.classList.add('hidden');
+    }
+  }
 
   if (display.art && art) {
     art.src = display.art;
