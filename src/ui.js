@@ -1,20 +1,20 @@
 // UI Helpers: Toast notifications, custom confirm dialog, image lightbox, theme switcher
 
-const THEME_KEY = 'adam_lina_ambient_theme';
+const THEME_KEY = 'adam_lina_ambient_theme_v2';
 
 export const THEMES = [
+  { id: 'burgundy', name: 'Burgundy Velvet', swatch: 'linear-gradient(135deg, #9f1239, #f43f5e, #f59e0b)' },
   { id: 'aurora', name: 'Midnight Aurora', swatch: 'linear-gradient(135deg, #a78bfa, #f472b6, #2dd4bf)' },
-  { id: 'velvet', name: 'Rose Velvet', swatch: 'linear-gradient(135deg, #fb7185, #c084fc, #f43f5e)' },
   { id: 'ocean', name: 'Starry Ocean', swatch: 'linear-gradient(135deg, #38bdf8, #818cf8, #2dd4bf)' },
   { id: 'ember', name: 'Cozy Candlelight', swatch: 'linear-gradient(135deg, #fbbf24, #fb7185, #f97316)' }
 ];
 
 export function getSavedTheme() {
-  return localStorage.getItem(THEME_KEY) || 'aurora';
+  return localStorage.getItem(THEME_KEY) || 'burgundy';
 }
 
 export function applyTheme(themeId) {
-  const valid = THEMES.some(t => t.id === themeId) ? themeId : 'aurora';
+  const valid = THEMES.some(t => t.id === themeId) ? themeId : 'burgundy';
   document.documentElement.setAttribute('data-theme', valid);
   localStorage.setItem(THEME_KEY, valid);
   return valid;

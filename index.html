@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="aurora">
+<html lang="en" data-theme="burgundy">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Adam & Lina's Space — A private cinema and lounge to watch together, doodle, and chat in real time." />
-  <meta name="theme-color" content="#07060d" />
+  <meta name="description" content="Adam & Lina's Space — Our private burgundy velvet lounge and cinema to watch together, share moments, and chat live." />
+  <meta name="theme-color" content="#12060c" />
   <title>Adam &amp; Lina's Space</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%230b0916'/><path d='M19 8a8 8 0 1 0 5 14.3A7 7 0 0 1 19 8z' fill='%23c4b5fd'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%231c0812'/><path d='M19 8a8 8 0 1 0 5 14.3A7 7 0 0 1 19 8z' fill='%23fda4af'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -40,7 +40,7 @@
     <div class="login-container">
       <div class="login-badge stagger-1">
         <span class="badge-dot"></span>
-        Private Cinema
+        Private Velvet Cinema
       </div>
       <div class="login-header stagger-2">
         <h1 class="logo-text">
@@ -109,12 +109,24 @@
 
   <!-- MAIN ROOM -->
   <section id="room-screen" class="screen">
-    <!-- SLIM TOP BAR -->
+    <!-- SLIM TOP BAR WITH 2-PAGE SWITCHER -->
     <header class="room-header">
       <div class="header-left">
         <div class="brand-mark">
-          <svg class="brand-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="brand-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <h1 class="room-title">adam<span>&amp;</span>lina</h1>
+        </div>
+
+        <!-- 2-PAGE NAVIGATION PILL: OUR SPACE (Home + Pics + Chat) | CINEMA (Watch + Live Chat) -->
+        <div class="page-switcher" role="tablist" aria-label="Main pages">
+          <button type="button" class="page-switch-btn active" id="nav-page-home" data-page="home" role="tab" aria-selected="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Our Space</span>
+          </button>
+          <button type="button" class="page-switch-btn" id="nav-page-cinema" data-page="cinema" role="tab" aria-selected="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Cinema</span>
+          </button>
         </div>
       </div>
 
@@ -135,7 +147,6 @@
             </span>
           </button>
 
-          <!-- Define Status Popover -->
           <div class="status-popover hidden" id="status-popover">
             <div class="popover-header">
               <div>
@@ -155,12 +166,10 @@
           </div>
         </div>
 
-        <!-- Flowing Connection Bridge (illuminates when BOTH are online) -->
         <div class="together-bridge" id="together-bridge" title="Waiting for partner">
           <span class="bridge-track"><span class="bridge-pulse"></span></span>
         </div>
 
-        <!-- Partner Live Presence -->
         <button type="button" class="presence-pill partner-pill is-offline" id="partner-presence-pill" title="Send a quick nudge">
           <span class="presence-avatar-wrap">
             <span class="presence-photo-clip"><img src="/lina.jpg" alt="Partner" class="presence-photo photo-lina" id="partner-avatar-img" /></span>
@@ -182,7 +191,7 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
         </button>
 
-        <button type="button" class="btn-icon desktop-only" id="btn-theater" title="Theater mode" aria-label="Theater mode">
+        <button type="button" class="btn-icon desktop-only hidden" id="btn-theater" title="Theater mode" aria-label="Theater mode">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/></svg>
           <span class="icon-badge hidden" id="theater-unread-badge">0</span>
         </button>
@@ -214,383 +223,476 @@
       </div>
     </header>
 
-    <!-- MOBILE VIEW SWITCHER -->
-    <div class="mobile-view-bar" id="mobile-view-bar">
-      <button type="button" class="mobile-view-btn" data-view="stage">Stage</button>
-      <button type="button" class="mobile-view-btn active" data-view="split">Split</button>
-      <button type="button" class="mobile-view-btn" data-view="chat">
-        Chat <span class="mobile-unread-badge hidden" id="mobile-unread-badge">0</span>
-      </button>
-    </div>
-
-    <!-- 3-ZONE WORKSPACE -->
-    <main class="room-body" id="room-body" data-mobile-view="split">
-      <!-- LEFT NAVIGATION RAIL -->
-      <nav class="nav-rail" aria-label="Space modes">
-        <button type="button" class="rail-btn active" data-source="youtube" id="src-youtube">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Watch</span>
-        </button>
-        <button type="button" class="rail-btn" data-source="netflix" id="src-netflix">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-          <span>Netflix</span>
-        </button>
-        <button type="button" class="rail-btn" data-source="screenshare" id="src-screenshare">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          <span>Screen</span>
-        </button>
-        <button type="button" class="rail-btn" data-source="doodle" id="src-doodle">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
-          <span>Doodle</span>
-        </button>
-        <button type="button" class="rail-btn" data-source="watchlist" id="src-watchlist">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          <span>List</span>
-        </button>
-      </nav>
-
-      <!-- CENTER STAGE -->
-      <div class="video-section">
-        <!-- WATCH MODE TOP BAR -->
-        <div class="watch-toolbar panel-enter" id="watch-toolbar">
-          <div class="watch-sub-switch">
-            <button type="button" class="sub-switch-btn active" id="sub-yt" data-sub="youtube">YouTube</button>
-            <button type="button" class="sub-switch-btn" id="sub-upload" data-sub="upload">Local File</button>
+    <!-- ============================================================
+         PAGE 1: OUR SPACE — INTRO HERO, OUR PHOTOS GALLERY & COZY CHAT
+         ============================================================ -->
+    <div class="space-home-page" id="page-home">
+      <div class="home-scroll-container" id="home-scroll-container">
+        <!-- HERO INTRO SHOWCASING OUR BLENDED PHOTO -->
+        <section class="home-hero-card">
+          <div class="home-hero-image-wrap">
+            <img src="/space-bg.jpg" alt="Adam and Lina together" class="home-hero-img" id="home-hero-img" />
+            <div class="home-hero-gradient"></div>
           </div>
 
-          <div class="watch-sub-controls" id="youtube-input-bar">
-            <input type="text" id="youtube-url" placeholder="Paste a YouTube link or video ID…" class="url-input" />
-            <button type="button" class="btn-load" id="btn-load-yt">Play</button>
-            <button type="button" class="btn-ghost-sm" id="btn-queue-yt" title="Add to Up Next Queue">+ Queue</button>
-            <button type="button" class="btn-ghost-sm" id="btn-toggle-queue" title="Toggle Queue">
-              Queue <span class="mini-count" id="queue-count">0</span>
+          <div class="home-hero-content">
+            <div class="home-hero-eyebrow">
+              <span class="hero-live-dot" id="hero-live-dot"></span>
+              <span id="hero-status-line">Our private corner under the stars</span>
+            </div>
+            <h2 class="home-hero-title">
+              Adam <span class="serif-amp">&amp;</span> Lina's Space
+            </h2>
+            <p class="home-hero-desc">
+              A quiet burgundy-velvet lounge built just for the two of us — to watch movies in sync, doodle together, keep our memories close, and talk whenever we miss each other.
+            </p>
+            <div class="home-hero-actions">
+              <button type="button" class="btn-hero-primary" id="btn-enter-cinema">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span>Open Cinema &amp; Watch</span>
+              </button>
+              <button type="button" class="btn-hero-secondary" id="btn-scroll-to-chat">
+                <span>Scroll to Chat</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OUR PHOTOS GALLERY -->
+        <section class="home-gallery-section">
+          <div class="section-heading-row">
+            <div>
+              <div class="panel-eyebrow">Gallery</div>
+              <h3 class="section-title">Our Pictures</h3>
+            </div>
+            <span class="section-hint">Tap any photo to view full size</span>
+          </div>
+
+          <div class="couple-gallery-grid">
+            <button type="button" class="gallery-photo-card" data-photo="/adam.jpg" data-caption="Adam">
+              <img src="/adam.jpg" alt="Adam" class="gallery-img photo-adam" />
+              <div class="gallery-card-overlay">
+                <span class="gallery-card-name">Adam</span>
+                <span class="gallery-card-tag" id="gallery-status-adam">Co-host</span>
+              </div>
+            </button>
+
+            <button type="button" class="gallery-photo-card featured" data-photo="/space-bg.jpg" data-caption="Adam & Lina — Under the Twilight Bougainvillea">
+              <img src="/space-bg.jpg" alt="Adam and Lina together" class="gallery-img photo-together" />
+              <div class="gallery-card-overlay">
+                <span class="gallery-card-name">Together</span>
+                <span class="gallery-card-tag">Our Space</span>
+              </div>
+            </button>
+
+            <button type="button" class="gallery-photo-card" data-photo="/lina.jpg" data-caption="Lina">
+              <img src="/lina.jpg" alt="Lina" class="gallery-img photo-lina" />
+              <div class="gallery-card-overlay">
+                <span class="gallery-card-name">Lina</span>
+                <span class="gallery-card-tag" id="gallery-status-lina">Co-host</span>
+              </div>
             </button>
           </div>
 
-          <div class="watch-sub-controls hidden" id="upload-input-bar">
-            <label class="upload-label" for="file-upload">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span id="file-name">Choose a video file to watch together…</span>
-              <input type="file" id="file-upload" accept="video/*" />
-            </label>
+          <!-- Shared Chat Photos Auto-Feed (appears when photos are shared in chat) -->
+          <div class="shared-moments-wrap hidden" id="shared-moments-wrap">
+            <div class="shared-moments-label">Shared in Chat</div>
+            <div class="shared-moments-strip" id="shared-moments-strip"></div>
           </div>
-        </div>
+        </section>
 
-        <!-- Upload Progress -->
-        <div class="upload-progress-wrap hidden" id="upload-progress-wrap">
-          <div class="upload-progress-track">
-            <div class="upload-progress-fill" id="upload-progress-fill" style="width: 0%"></div>
+        <!-- COZY CHAT DOCK ON HOME PAGE (scroll down to chat + quick jump to Cinema) -->
+        <section class="home-chat-section" id="home-chat-anchor">
+          <div class="section-heading-row">
+            <div>
+              <div class="panel-eyebrow">Live Lounge</div>
+              <h3 class="section-title">Chat Together</h3>
+            </div>
+            <button type="button" class="btn-ghost-sm" id="btn-home-watch-shortcut">Watch &amp; Chat →</button>
           </div>
-          <span class="upload-progress-label" id="upload-progress-label">Uploading 0%</span>
-        </div>
+          <div class="home-chat-dock" id="home-chat-dock"></div>
+        </section>
+      </div>
+    </div>
 
-        <!-- Collapsible Queue Drawer -->
-        <div class="watch-queue-card glass-card hidden" id="watch-queue-card">
-          <div class="queue-header">
-            <span class="queue-title">Up Next Queue</span>
-            <button type="button" class="btn-close-inline" id="btn-close-queue">&times;</button>
-          </div>
-          <div class="queue-strip" id="queue-strip"></div>
-        </div>
+    <!-- ============================================================
+         PAGE 2: CINEMA & PLAY — WATCHING + LIVE CHAT ALWAYS TOGETHER
+         ============================================================ -->
+    <div class="cinema-page hidden" id="page-cinema">
+      <!-- MOBILE VIEW SWITCHER (Cinema page only) -->
+      <div class="mobile-view-bar" id="mobile-view-bar">
+        <button type="button" class="mobile-view-btn" data-view="stage">Stage</button>
+        <button type="button" class="mobile-view-btn active" data-view="split">Split</button>
+        <button type="button" class="mobile-view-btn" data-view="chat">
+          Chat <span class="mobile-unread-badge hidden" id="mobile-unread-badge">0</span>
+        </button>
+      </div>
 
-        <!-- Netflix Sync Panel -->
-        <div class="netflix-panel hidden panel-enter" id="netflix-panel">
-          <div class="netflix-info glass-card">
-            <div class="panel-eyebrow">External Stream Sync</div>
-            <h2 class="panel-heading">Watch Netflix, Prime, or Anime Together</h2>
-            <p class="panel-desc">Open your show in another tab, both tap Ready, and press play on GO.</p>
+      <!-- 3-ZONE CINEMA WORKSPACE -->
+      <main class="room-body" id="room-body" data-mobile-view="split">
+        <!-- LEFT NAVIGATION RAIL -->
+        <nav class="nav-rail" aria-label="Cinema modes">
+          <button type="button" class="rail-btn active" data-source="youtube" id="src-youtube">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Watch</span>
+          </button>
+          <button type="button" class="rail-btn" data-source="netflix" id="src-netflix">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+            <span>Netflix</span>
+          </button>
+          <button type="button" class="rail-btn" data-source="screenshare" id="src-screenshare">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>Screen</span>
+          </button>
+          <button type="button" class="rail-btn" data-source="doodle" id="src-doodle">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+            <span>Doodle</span>
+          </button>
+          <button type="button" class="rail-btn" data-source="watchlist" id="src-watchlist">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span>List</span>
+          </button>
+        </nav>
 
-            <input type="text" id="netflix-title" placeholder="What are you watching? e.g. Interstellar" class="url-input netflix-title-input" />
-
-            <div class="ready-check-row">
-              <div class="ready-chip" id="ready-chip-adam">
-                <span class="mini-avatar-clip"><img src="/adam.jpg" alt="Adam" class="chip-avatar photo-adam" /></span>
-                <span>Adam</span>
-                <span class="ready-state" id="ready-state-adam">Waiting</span>
-              </div>
-              <div class="ready-chip" id="ready-chip-lina">
-                <span class="mini-avatar-clip"><img src="/lina.jpg" alt="Lina" class="chip-avatar photo-lina" /></span>
-                <span>Lina</span>
-                <span class="ready-state" id="ready-state-lina">Waiting</span>
-              </div>
+        <!-- CENTER STAGE -->
+        <div class="video-section">
+          <div class="watch-toolbar panel-enter" id="watch-toolbar">
+            <div class="watch-sub-switch">
+              <button type="button" class="sub-switch-btn active" id="sub-yt" data-sub="youtube">YouTube</button>
+              <button type="button" class="sub-switch-btn" id="sub-upload" data-sub="upload">Local File</button>
             </div>
 
-            <div class="countdown-section">
-              <div class="netflix-actions-row">
-                <button type="button" class="btn-ready-toggle" id="btn-netflix-ready">I'm Ready</button>
-                <button type="button" class="btn-countdown" id="btn-countdown">Start 3-2-1 Sync</button>
-                <button type="button" class="btn-ghost-sm" id="btn-netflix-pause">Pause Break</button>
-              </div>
-              <div class="countdown-display hidden" id="countdown-display">
-                <span class="countdown-number" id="countdown-number">3</span>
-              </div>
-              <p class="countdown-msg" id="countdown-msg"></p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Screen Share Bar -->
-        <div class="screenshare-panel hidden panel-enter" id="screenshare-panel">
-          <div class="screenshare-bar glass-card">
-            <p class="share-status-text" id="share-status-text">Share your browser tab, window, or full screen with audio.</p>
-            <button type="button" class="btn-share" id="btn-toggle-share">Start Screen Share</button>
-          </div>
-        </div>
-
-        <!-- Doodle Panel -->
-        <div class="doodle-panel hidden panel-enter" id="doodle-panel">
-          <div class="doodle-container glass-card">
-            <div class="doodle-header">
-              <div class="doodle-mode-switch">
-                <button type="button" class="mode-pill active" id="btn-mode-pictionary" data-mode="pictionary">Guess &amp; Draw</button>
-                <button type="button" class="mode-pill" id="btn-mode-freedraw" data-mode="freedraw">Co-op Canvas</button>
-              </div>
-              <div class="game-score" id="doodle-score-wrap">
-                <span class="score-badge adam-badge"><span class="score-avatar-clip"><img src="/adam.jpg" alt="" class="score-avatar photo-adam" /></span> <span id="score-adam">0</span></span>
-                <span class="score-badge lina-badge"><span class="score-avatar-clip"><img src="/lina.jpg" alt="" class="score-avatar photo-lina" /></span> <span id="score-lina">0</span></span>
-                <span class="score-badge streak-badge hidden" id="doodle-streak-badge"><span id="doodle-streak">0</span> streak</span>
-              </div>
-              <div class="doodle-head-actions">
-                <button type="button" class="btn-mini-icon" id="btn-save-doodle" title="Save artwork as PNG">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                </button>
-                <button type="button" class="btn-mini-icon" id="btn-reset-scores" title="Reset game & scores">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="doodle-status-banner" id="doodle-status-banner">
-              <span id="doodle-status-text">Loading canvas…</span>
-              <div class="doodle-banner-extras" id="doodle-banner-extras"></div>
-            </div>
-
-            <div class="doodle-canvas-wrapper" id="doodle-canvas-wrapper">
-              <canvas id="doodle-canvas" width="600" height="400"></canvas>
-
-              <div class="canvas-placeholder-overlay hidden" id="canvas-placeholder-overlay">
-                <div class="drawing-pulse-loader" aria-hidden="true"><span></span><span></span><span></span></div>
-                <p id="placeholder-overlay-text">Partner is sketching a secret word…</p>
-              </div>
-
-              <div class="canvas-celebration-overlay hidden" id="canvas-celebration-overlay">
-                <h2>Correct</h2>
-                <p id="celebration-detail-text">The word was <strong id="correct-word-reveal">—</strong></p>
-                <button type="button" class="btn-load btn-next-round" id="btn-next-round">Next Round</button>
-              </div>
-            </div>
-
-            <div class="doodle-toolbar hidden" id="doodle-drawer-toolbar">
-              <div class="toolbar-group colors">
-                <button type="button" class="color-btn active" data-color="#f472b6" style="background:#f472b6" title="Rose"></button>
-                <button type="button" class="color-btn" data-color="#fb7185" style="background:#fb7185" title="Coral"></button>
-                <button type="button" class="color-btn" data-color="#fb923c" style="background:#fb923c" title="Orange"></button>
-                <button type="button" class="color-btn" data-color="#fcd34d" style="background:#fcd34d" title="Gold"></button>
-                <button type="button" class="color-btn" data-color="#4ade80" style="background:#4ade80" title="Mint"></button>
-                <button type="button" class="color-btn" data-color="#2dd4bf" style="background:#2dd4bf" title="Teal"></button>
-                <button type="button" class="color-btn" data-color="#38bdf8" style="background:#38bdf8" title="Sky"></button>
-                <button type="button" class="color-btn" data-color="#a78bfa" style="background:#a78bfa" title="Violet"></button>
-                <button type="button" class="color-btn" data-color="#ffffff" style="background:#ffffff" title="White"></button>
-                <button type="button" class="color-btn" data-color="#94a3b8" style="background:#94a3b8" title="Silver"></button>
-              </div>
-              <div class="toolbar-bottom-row">
-                <div class="toolbar-group sizes">
-                  <button type="button" class="size-btn" data-size="3" title="Fine"><span class="dot-indicator" style="width:4px;height:4px"></span></button>
-                  <button type="button" class="size-btn active" data-size="6" title="Medium"><span class="dot-indicator" style="width:7px;height:7px"></span></button>
-                  <button type="button" class="size-btn" data-size="12" title="Bold"><span class="dot-indicator" style="width:11px;height:11px"></span></button>
-                  <button type="button" class="size-btn" data-size="20" title="Marker"><span class="dot-indicator" style="width:15px;height:15px"></span></button>
-                </div>
-                <div class="toolbar-group actions">
-                  <button type="button" class="btn-tool" id="btn-tool-undo" title="Undo">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-                  </button>
-                  <button type="button" class="btn-tool" id="btn-tool-eraser" title="Eraser">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11 20"/></svg>
-                  </button>
-                  <button type="button" class="btn-tool" id="btn-tool-clear" title="Clear">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                  </button>
-                  <button type="button" class="btn-tool" id="btn-skip-word">Skip</button>
-                  <button type="button" class="btn-tool" id="btn-give-hint">Hint</button>
-                </div>
-                <button type="button" class="btn-load btn-send-drawing" id="btn-send-drawing">Send Drawing</button>
-              </div>
-            </div>
-
-            <div class="doodle-toolbar guesser-toolbar hidden" id="doodle-guesser-toolbar">
-              <div class="guess-meta-row">
-                <span class="word-pattern" id="doodle-word-pattern"></span>
-                <div class="wrong-guesses-chips" id="wrong-guesses-chips"></div>
-              </div>
-              <div class="guess-input-bar">
-                <input type="text" id="doodle-guess-input" placeholder="Type your guess…" autocomplete="off" class="url-input" />
-                <button type="button" class="btn-load" id="btn-submit-guess">Guess</button>
-              </div>
-              <p class="guess-feedback-msg" id="guess-feedback"></p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Shared Watchlist -->
-        <div class="watchlist-panel hidden panel-enter" id="watchlist-panel">
-          <div class="watchlist-container glass-card">
-            <div class="watchlist-header">
-              <div>
-                <div class="panel-eyebrow">Movie Bucket List</div>
-                <h2 class="panel-heading-sm">Shared Watchlist</h2>
-              </div>
-              <button type="button" class="btn-spin" id="btn-spin-movie">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-                <span>Pick Tonight's Movie</span>
+            <div class="watch-sub-controls" id="youtube-input-bar">
+              <input type="text" id="youtube-url" placeholder="Paste a YouTube link or video ID…" class="url-input" />
+              <button type="button" class="btn-load" id="btn-load-yt">Play</button>
+              <button type="button" class="btn-ghost-sm" id="btn-queue-yt" title="Add to Up Next Queue">+ Queue</button>
+              <button type="button" class="btn-ghost-sm" id="btn-toggle-queue" title="Toggle Queue">
+                Queue <span class="mini-count" id="queue-count">0</span>
               </button>
             </div>
 
-            <form class="watchlist-add-form" id="watchlist-form">
-              <input type="text" id="watchlist-title-input" class="url-input" placeholder="Movie, series, or YouTube title…" maxlength="80" required />
-              <select id="watchlist-cat-select" class="watchlist-select">
-                <option value="Movie">Movie</option>
-                <option value="Series">Series</option>
-                <option value="Anime">Anime</option>
-                <option value="YouTube">YouTube</option>
-              </select>
-              <input type="url" id="watchlist-link-input" class="url-input watchlist-link-in" placeholder="Optional link…" />
-              <button type="submit" class="btn-load">Add</button>
-            </form>
-
-            <div class="watchlist-filters" id="watchlist-filters">
-              <button type="button" class="filter-chip active" data-filter="all">All</button>
-              <button type="button" class="filter-chip" data-filter="unwatched">To Watch</button>
-              <button type="button" class="filter-chip" data-filter="watched">Watched</button>
+            <div class="watch-sub-controls hidden" id="upload-input-bar">
+              <label class="upload-label" for="file-upload">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span id="file-name">Choose a video file to watch together…</span>
+                <input type="file" id="file-upload" accept="video/*" />
+              </label>
             </div>
+          </div>
 
-            <div class="watchlist-items" id="watchlist-items">
-              <div class="empty-state">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-                <p>Add movies and shows you want to watch together.</p>
+          <div class="upload-progress-wrap hidden" id="upload-progress-wrap">
+            <div class="upload-progress-track">
+              <div class="upload-progress-fill" id="upload-progress-fill" style="width: 0%"></div>
+            </div>
+            <span class="upload-progress-label" id="upload-progress-label">Uploading 0%</span>
+          </div>
+
+          <div class="watch-queue-card glass-card hidden" id="watch-queue-card">
+            <div class="queue-header">
+              <span class="queue-title">Up Next Queue</span>
+              <button type="button" class="btn-close-inline" id="btn-close-queue">&times;</button>
+            </div>
+            <div class="queue-strip" id="queue-strip"></div>
+          </div>
+
+          <div class="netflix-panel hidden panel-enter" id="netflix-panel">
+            <div class="netflix-info glass-card">
+              <div class="panel-eyebrow">External Stream Sync</div>
+              <h2 class="panel-heading">Watch Netflix, Prime, or Anime Together</h2>
+              <p class="panel-desc">Open your show in another tab, both tap Ready, and press play on GO.</p>
+
+              <input type="text" id="netflix-title" placeholder="What are you watching? e.g. Interstellar" class="url-input netflix-title-input" />
+
+              <div class="ready-check-row">
+                <div class="ready-chip" id="ready-chip-adam">
+                  <span class="mini-avatar-clip"><img src="/adam.jpg" alt="Adam" class="chip-avatar photo-adam" /></span>
+                  <span>Adam</span>
+                  <span class="ready-state" id="ready-state-adam">Waiting</span>
+                </div>
+                <div class="ready-chip" id="ready-chip-lina">
+                  <span class="mini-avatar-clip"><img src="/lina.jpg" alt="Lina" class="chip-avatar photo-lina" /></span>
+                  <span>Lina</span>
+                  <span class="ready-state" id="ready-state-lina">Waiting</span>
+                </div>
+              </div>
+
+              <div class="countdown-section">
+                <div class="netflix-actions-row">
+                  <button type="button" class="btn-ready-toggle" id="btn-netflix-ready">I'm Ready</button>
+                  <button type="button" class="btn-countdown" id="btn-countdown">Start 3-2-1 Sync</button>
+                  <button type="button" class="btn-ghost-sm" id="btn-netflix-pause">Pause Break</button>
+                </div>
+                <div class="countdown-display hidden" id="countdown-display">
+                  <span class="countdown-number" id="countdown-number">3</span>
+                </div>
+                <p class="countdown-msg" id="countdown-msg"></p>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- MAIN CINEMA PLAYER CONTAINER -->
-        <div class="player-container" id="player-container">
-          <div class="player-placeholder" id="player-placeholder">
-            <div class="stage-rings" aria-hidden="true">
-              <span class="stage-ring r1"></span>
-              <span class="stage-ring r2"></span>
-              <span class="stage-ring r3"></span>
-            </div>
-            <div class="placeholder-play-emblem">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            </div>
-            <h3>Ready for Movie Night</h3>
-            <p>Paste a YouTube link above, pick a local file, or start a live screen share.</p>
-          </div>
-          <div id="youtube-player" class="hidden"></div>
-          <video id="local-player" class="hidden" controls playsinline></video>
-          <video id="screenshare-player" class="hidden" autoplay playsinline></video>
-
-          <div class="live-stream-badge hidden" id="live-stream-badge">
-            <span class="live-dot-red"></span>
-            <span id="live-stream-label">LIVE</span>
-          </div>
-
-          <div class="player-overlay-controls hidden" id="player-overlay-controls">
-            <button type="button" class="overlay-btn hidden" id="btn-player-mute">Audio</button>
-            <button type="button" class="overlay-btn" id="btn-player-pip">PiP</button>
-            <button type="button" class="overlay-btn" id="btn-player-rotate">Flip</button>
-            <button type="button" class="overlay-btn" id="btn-player-fullscreen">Fullscreen</button>
-          </div>
-        </div>
-
-        <!-- MINIMAL BOTTOM STAGE BAR -->
-        <div class="stage-footer-bar" id="stage-footer-bar">
-          <div class="now-watching" id="now-watching">
-            <span class="sync-pulse-dot" id="sync-pulse-dot"></span>
-            <span class="now-watching-text" id="now-watching-text">Ready to watch together</span>
-            <button type="button" class="btn-resync hidden" id="btn-resync">Sync</button>
-          </div>
-
-          <div class="quick-reactions-bar" id="quick-reactions-bar" aria-label="Live reactions">
-            <button type="button" class="quick-react-btn" data-emoji="❤️" title="Love">❤️</button>
-            <button type="button" class="quick-react-btn" data-emoji="😂" title="Laugh">😂</button>
-            <button type="button" class="quick-react-btn" data-emoji="😮" title="Whoa">😮</button>
-            <button type="button" class="quick-react-btn" data-emoji="🔥" title="Fire">🔥</button>
-            <button type="button" class="quick-react-btn" data-emoji="😭" title="Crying">😭</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- CHAT SECTION -->
-      <aside class="chat-section" id="chat-section">
-        <div class="chat-header">
-          <div class="chat-header-left">
-            <span>Chat</span>
-            <span class="msg-count" id="msg-count">0</span>
-          </div>
-          <span class="chat-partner-mini" id="chat-partner-mini">Offline</span>
-        </div>
-
-        <div class="chat-messages-wrap">
-          <div class="chat-messages" id="chat-messages">
-            <div class="chat-welcome">
-              <p>No messages yet. Say hello.</p>
+          <div class="screenshare-panel hidden panel-enter" id="screenshare-panel">
+            <div class="screenshare-bar glass-card">
+              <p class="share-status-text" id="share-status-text">Share your browser tab, window, or full screen with audio.</p>
+              <button type="button" class="btn-share" id="btn-toggle-share">Start Screen Share</button>
             </div>
           </div>
 
-          <button type="button" class="scroll-bottom-pill hidden" id="btn-scroll-bottom">
-            New messages ↓
-          </button>
-        </div>
+          <div class="doodle-panel hidden panel-enter" id="doodle-panel">
+            <div class="doodle-container glass-card">
+              <div class="doodle-header">
+                <div class="doodle-mode-switch">
+                  <button type="button" class="mode-pill active" id="btn-mode-pictionary" data-mode="pictionary">Guess &amp; Draw</button>
+                  <button type="button" class="mode-pill" id="btn-mode-freedraw" data-mode="freedraw">Co-op Canvas</button>
+                </div>
+                <div class="game-score" id="doodle-score-wrap">
+                  <span class="score-badge adam-badge"><span class="score-avatar-clip"><img src="/adam.jpg" alt="" class="score-avatar photo-adam" /></span> <span id="score-adam">0</span></span>
+                  <span class="score-badge lina-badge"><span class="score-avatar-clip"><img src="/lina.jpg" alt="" class="score-avatar photo-lina" /></span> <span id="score-lina">0</span></span>
+                  <span class="score-badge streak-badge hidden" id="doodle-streak-badge"><span id="doodle-streak">0</span> streak</span>
+                </div>
+                <div class="doodle-head-actions">
+                  <button type="button" class="btn-mini-icon" id="btn-save-doodle" title="Save artwork as PNG">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </button>
+                  <button type="button" class="btn-mini-icon" id="btn-reset-scores" title="Reset game & scores">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </button>
+                </div>
+              </div>
 
-        <div class="typing-indicator hidden" id="typing-indicator">
-          <span class="typing-name" id="typing-name"></span>
-          <span class="typing-dots"><span></span><span></span><span></span></span>
-        </div>
+              <div class="doodle-status-banner" id="doodle-status-banner">
+                <span id="doodle-status-text">Loading canvas…</span>
+                <div class="doodle-banner-extras" id="doodle-banner-extras"></div>
+              </div>
 
-        <div class="chat-reply-preview hidden" id="chat-reply-preview">
-          <div class="reply-preview-content">
-            <span class="reply-preview-label">Replying to <span id="reply-preview-name">—</span></span>
-            <span class="reply-preview-text" id="reply-preview-text">—</span>
+              <div class="doodle-canvas-wrapper" id="doodle-canvas-wrapper">
+                <canvas id="doodle-canvas" width="600" height="400"></canvas>
+
+                <div class="canvas-placeholder-overlay hidden" id="canvas-placeholder-overlay">
+                  <div class="drawing-pulse-loader" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <p id="placeholder-overlay-text">Partner is sketching a secret word…</p>
+                </div>
+
+                <div class="canvas-celebration-overlay hidden" id="canvas-celebration-overlay">
+                  <h2>Correct</h2>
+                  <p id="celebration-detail-text">The word was <strong id="correct-word-reveal">—</strong></p>
+                  <button type="button" class="btn-load btn-next-round" id="btn-next-round">Next Round</button>
+                </div>
+              </div>
+
+              <div class="doodle-toolbar hidden" id="doodle-drawer-toolbar">
+                <div class="toolbar-group colors">
+                  <button type="button" class="color-btn active" data-color="#fb7185" style="background:#fb7185" title="Ruby Rose"></button>
+                  <button type="button" class="color-btn" data-color="#f43f5e" style="background:#f43f5e" title="Crimson"></button>
+                  <button type="button" class="color-btn" data-color="#fb923c" style="background:#fb923c" title="Amber"></button>
+                  <button type="button" class="color-btn" data-color="#fcd34d" style="background:#fcd34d" title="Gold"></button>
+                  <button type="button" class="color-btn" data-color="#4ade80" style="background:#4ade80" title="Mint"></button>
+                  <button type="button" class="color-btn" data-color="#2dd4bf" style="background:#2dd4bf" title="Teal"></button>
+                  <button type="button" class="color-btn" data-color="#38bdf8" style="background:#38bdf8" title="Sky"></button>
+                  <button type="button" class="color-btn" data-color="#c084fc" style="background:#c084fc" title="Plum"></button>
+                  <button type="button" class="color-btn" data-color="#ffffff" style="background:#ffffff" title="White"></button>
+                  <button type="button" class="color-btn" data-color="#94a3b8" style="background:#94a3b8" title="Silver"></button>
+                </div>
+                <div class="toolbar-bottom-row">
+                  <div class="toolbar-group sizes">
+                    <button type="button" class="size-btn" data-size="3" title="Fine"><span class="dot-indicator" style="width:4px;height:4px"></span></button>
+                    <button type="button" class="size-btn active" data-size="6" title="Medium"><span class="dot-indicator" style="width:7px;height:7px"></span></button>
+                    <button type="button" class="size-btn" data-size="12" title="Bold"><span class="dot-indicator" style="width:11px;height:11px"></span></button>
+                    <button type="button" class="size-btn" data-size="20" title="Marker"><span class="dot-indicator" style="width:15px;height:15px"></span></button>
+                  </div>
+                  <div class="toolbar-group actions">
+                    <button type="button" class="btn-tool" id="btn-tool-undo" title="Undo">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                    </button>
+                    <button type="button" class="btn-tool" id="btn-tool-eraser" title="Eraser">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11 20"/></svg>
+                    </button>
+                    <button type="button" class="btn-tool" id="btn-tool-clear" title="Clear">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                    </button>
+                    <button type="button" class="btn-tool" id="btn-skip-word">Skip</button>
+                    <button type="button" class="btn-tool" id="btn-give-hint">Hint</button>
+                  </div>
+                  <button type="button" class="btn-load btn-send-drawing" id="btn-send-drawing">Send Drawing</button>
+                </div>
+              </div>
+
+              <div class="doodle-toolbar guesser-toolbar hidden" id="doodle-guesser-toolbar">
+                <div class="guess-meta-row">
+                  <span class="word-pattern" id="doodle-word-pattern"></span>
+                  <div class="wrong-guesses-chips" id="wrong-guesses-chips"></div>
+                </div>
+                <div class="guess-input-bar">
+                  <input type="text" id="doodle-guess-input" placeholder="Type your guess…" autocomplete="off" class="url-input" />
+                  <button type="button" class="btn-load" id="btn-submit-guess">Guess</button>
+                </div>
+                <p class="guess-feedback-msg" id="guess-feedback"></p>
+              </div>
+            </div>
           </div>
-          <button type="button" class="btn-close-reply" id="btn-close-reply">&times;</button>
-        </div>
 
-        <form class="chat-input-bar" id="chat-form">
-          <button type="button" class="btn-chat-util" id="btn-emoji" title="Emoji">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-          </button>
+          <div class="watchlist-panel hidden panel-enter" id="watchlist-panel">
+            <div class="watchlist-container glass-card">
+              <div class="watchlist-header">
+                <div>
+                  <div class="panel-eyebrow">Movie Bucket List</div>
+                  <h2 class="panel-heading-sm">Shared Watchlist</h2>
+                </div>
+                <button type="button" class="btn-spin" id="btn-spin-movie">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                  <span>Pick Tonight's Movie</span>
+                </button>
+              </div>
 
-          <label class="btn-chat-util" id="btn-photo-label" title="Send photo">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            <input type="file" id="chat-photo-input" accept="image/*" class="hidden" />
-          </label>
+              <form class="watchlist-add-form" id="watchlist-form">
+                <input type="text" id="watchlist-title-input" class="url-input" placeholder="Movie, series, or YouTube title…" maxlength="80" required />
+                <select id="watchlist-cat-select" class="watchlist-select">
+                  <option value="Movie">Movie</option>
+                  <option value="Series">Series</option>
+                  <option value="Anime">Anime</option>
+                  <option value="YouTube">YouTube</option>
+                </select>
+                <input type="url" id="watchlist-link-input" class="url-input watchlist-link-in" placeholder="Optional link…" />
+                <button type="submit" class="btn-load">Add</button>
+              </form>
 
-          <input type="text" id="chat-input" placeholder="Message…" autocomplete="off" maxlength="600" />
+              <div class="watchlist-filters" id="watchlist-filters">
+                <button type="button" class="filter-chip active" data-filter="all">All</button>
+                <button type="button" class="filter-chip" data-filter="unwatched">To Watch</button>
+                <button type="button" class="filter-chip" data-filter="watched">Watched</button>
+              </div>
 
-          <div class="voice-record-container hidden" id="voice-record-container">
-            <span class="recording-dot"></span>
-            <span class="recording-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-            <span class="recording-timer" id="recording-timer">0:00</span>
-            <button type="button" class="btn-voice-cancel" id="btn-voice-cancel" title="Cancel">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-            </button>
+              <div class="watchlist-items" id="watchlist-items">
+                <div class="empty-state">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                  <p>Add movies and shows you want to watch together.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <button type="button" class="btn-voice" id="btn-voice" title="Record voice message">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          </button>
+          <!-- MAIN CINEMA PLAYER CONTAINER -->
+          <div class="player-container" id="player-container">
+            <div class="player-placeholder" id="player-placeholder">
+              <div class="stage-rings" aria-hidden="true">
+                <span class="stage-ring r1"></span>
+                <span class="stage-ring r2"></span>
+                <span class="stage-ring r3"></span>
+              </div>
+              <div class="placeholder-play-emblem">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </div>
+              <h3>Ready for Movie Night</h3>
+              <p>Paste a YouTube link above, pick a local file, or start a live screen share.</p>
+            </div>
+            <div id="youtube-player" class="hidden"></div>
+            <video id="local-player" class="hidden" controls playsinline></video>
+            <video id="screenshare-player" class="hidden" autoplay playsinline></video>
 
-          <button type="submit" class="btn-send hidden" id="btn-send" title="Send">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          </button>
-        </form>
+            <div class="live-stream-badge hidden" id="live-stream-badge">
+              <span class="live-dot-red"></span>
+              <span id="live-stream-label">LIVE</span>
+            </div>
 
-        <div class="emoji-picker hidden" id="emoji-picker">
-          <div id="emoji-grid"></div>
+            <div class="player-overlay-controls hidden" id="player-overlay-controls">
+              <button type="button" class="overlay-btn hidden" id="btn-player-mute">Audio</button>
+              <button type="button" class="overlay-btn" id="btn-player-pip">PiP</button>
+              <button type="button" class="overlay-btn" id="btn-player-rotate">Flip</button>
+              <button type="button" class="overlay-btn" id="btn-player-fullscreen">Fullscreen</button>
+            </div>
+          </div>
+
+          <!-- MINIMAL BOTTOM STAGE BAR -->
+          <div class="stage-footer-bar" id="stage-footer-bar">
+            <div class="now-watching" id="now-watching">
+              <span class="sync-pulse-dot" id="sync-pulse-dot"></span>
+              <span class="now-watching-text" id="now-watching-text">Ready to watch together</span>
+              <button type="button" class="btn-resync hidden" id="btn-resync">Sync</button>
+            </div>
+
+            <div class="quick-reactions-bar" id="quick-reactions-bar" aria-label="Live reactions">
+              <button type="button" class="quick-react-btn" data-emoji="❤️" title="Love">❤️</button>
+              <button type="button" class="quick-react-btn" data-emoji="😂" title="Laugh">😂</button>
+              <button type="button" class="quick-react-btn" data-emoji="😮" title="Whoa">😮</button>
+              <button type="button" class="quick-react-btn" data-emoji="🔥" title="Fire">🔥</button>
+              <button type="button" class="quick-react-btn" data-emoji="😭" title="Crying">😭</button>
+            </div>
+          </div>
         </div>
-      </aside>
-    </main>
+
+        <!-- CINEMA CHAT DOCK (Shared Live Chat Element docks here on Cinema page & in Home page!) -->
+        <div class="cinema-chat-dock" id="cinema-chat-dock">
+          <aside class="chat-section" id="chat-section">
+            <div class="chat-header">
+              <div class="chat-header-left">
+                <span>Chat</span>
+                <span class="msg-count" id="msg-count">0</span>
+              </div>
+              <span class="chat-partner-mini" id="chat-partner-mini">Offline</span>
+            </div>
+
+            <div class="chat-messages-wrap">
+              <div class="chat-messages" id="chat-messages">
+                <div class="chat-welcome">
+                  <p>No messages yet. Say hello.</p>
+                </div>
+              </div>
+
+              <button type="button" class="scroll-bottom-pill hidden" id="btn-scroll-bottom">
+                New messages ↓
+              </button>
+            </div>
+
+            <div class="typing-indicator hidden" id="typing-indicator">
+              <span class="typing-name" id="typing-name"></span>
+              <span class="typing-dots"><span></span><span></span><span></span></span>
+            </div>
+
+            <div class="chat-reply-preview hidden" id="chat-reply-preview">
+              <div class="reply-preview-content">
+                <span class="reply-preview-label">Replying to <span id="reply-preview-name">—</span></span>
+                <span class="reply-preview-text" id="reply-preview-text">—</span>
+              </div>
+              <button type="button" class="btn-close-reply" id="btn-close-reply">&times;</button>
+            </div>
+
+            <form class="chat-input-bar" id="chat-form">
+              <button type="button" class="btn-chat-util" id="btn-emoji" title="Emoji">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+              </button>
+
+              <label class="btn-chat-util" id="btn-photo-label" title="Send photo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <input type="file" id="chat-photo-input" accept="image/*" class="hidden" />
+              </label>
+
+              <input type="text" id="chat-input" placeholder="Message…" autocomplete="off" maxlength="600" />
+
+              <div class="voice-record-container hidden" id="voice-record-container">
+                <span class="recording-dot"></span>
+                <span class="recording-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span class="recording-timer" id="recording-timer">0:00</span>
+                <button type="button" class="btn-voice-cancel" id="btn-voice-cancel" title="Cancel">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                </button>
+              </div>
+
+              <button type="button" class="btn-voice" id="btn-voice" title="Record voice message">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              </button>
+
+              <button type="submit" class="btn-send hidden" id="btn-send" title="Send">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </form>
+
+            <div class="emoji-picker hidden" id="emoji-picker">
+              <div id="emoji-grid"></div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
   </section>
 
   <script type="module" src="/src/main.js"></script>

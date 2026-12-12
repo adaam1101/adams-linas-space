@@ -116,6 +116,7 @@ import {
 let roomActive = false;
 let roomListenersWired = false;
 let roomCleanups = [];
+let activeRoomPage = 'home'; // 'home' (Our Space) | 'cinema' (Watch + Live Chat)
 
 let chatMessages = [];
 let activeReplyTo = null;
@@ -238,6 +239,8 @@ function enterRoom() {
     roomListenersWired = true;
   }
 
+  // Reset per-session UI state & open on Page 1 ("Our Space" intro + pics + chat)
+  switchRoomPage('home');
   partnerWasOnline = null;
   lastRenderedMsgCount = 0;
   unreadCount = 0;
@@ -411,18 +414,104 @@ function handlePartnerPresenceUpdate(info) {
   if (chatMessages.length > 0) updateSeenIndicator();
 }
 
+function switchRoomPage(page) {
+  activeRoomPage = page === 'cinema' ? 'cinema' : 'home';
+  const homePage = document.getElementById('page-home');
+  const cinemaPage = document.getElementById('page-cinema');
+  const chatSection = document.getElementById('chat-section');
+  const homeChatDock = document.getElementById('home-chat-dock');
+  const cinemaChatDock = document.getElementById('cinema-chat-dock');
+  const theaterBtn = document.getElementById('btn-theater');
+
+  document.querySelectorAll('.page-switch-btn').forEach(btn => {
+    const isActive = btn.dataset.page === activeRoomPage;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+
+  homePage?.classList.toggle('hidden', activeRoomPage !== 'home');
+  cinemaPage?.classList.toggle('hidden', activeRoomPage !== 'cinema');
+  theaterBtn?.classList.toggle('hidden', activeRoomPage !== 'cinema');
+
+  // Seamlessly move the live Chat panel between Our Space (Page 1) and Cinema (Page 2)
+  // Zero duplicate listeners, preserves typed draft, replies, and voice playback!
+  if (chatSection) {
+    if (activeRoomPage === 'home' && homeChatDock && chatSection.parentElement !== homeChatDock) {
+      homeChatDock.appendChild(chatSection);
+    } else if (activeRoomPage === 'cinema' && cinemaChatDock && chatSection.parentElement !== cinemaChatDock) {
+      cinemaChatDock.appendChild(chatSection);
+    }
+  }
+
+  // Keep latest messages visible after docking
+  const cm = document.getElementById('chat-messages');
+  if (cm) {
+    requestAnimationFrame(() => { cm.scrollTop = cm.scrollHeight; });
+  }
+
+  if (activeRoomPage === 'home') {
+    updateMyActivity('In Our Space');
+    clearUnread();
+  } else {
+    const activeSrc = document.querySelector('.rail-btn.active')?.dataset.source || 'youtube';
+    updateMyActivity(SOURCE_ACTIVITIES[activeSrc] || 'In Cinema');
+  }
+}
+
 function syncTogetherState() {
   const bothOnline = selfIsOnline && partnerIsOnline;
   const bridge = document.getElementById('together-bridge');
+  const heroLine = document.getElementById('hero-status-line');
+  const heroDot = document.getElementById('hero-live-dot');
   document.body.classList.toggle('both-online', bothOnline);
   if (bridge) {
     bridge.classList.toggle('connected', bothOnline);
     bridge.title = bothOnline ? 'Both online together' : 'Waiting for partner';
   }
+  if (heroLine) {
+    heroLine.textContent = bothOnline
+      ? 'Adam & Lina are both online together right now'
+      : 'Our private corner under the stars';
+  }
+  if (heroDot) {
+    heroDot.style.background = bothOnline ? '#34d399' : '#fb7185';
+  }
 }
 
 // ─── Static Room Controls ───
 function wireStaticRoomControls() {
+  // 2-Page Switcher & Home Page Hero / Gallery controls
+  document.querySelectorAll('.page-switch-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playSoftTap();
+      switchRoomPage(btn.dataset.page);
+    });
+  });
+
+  document.getElementById('btn-enter-cinema')?.addEventListener('click', () => {
+    playSoftTap();
+    switchRoomPage('cinema');
+  });
+
+  document.getElementById('btn-home-watch-shortcut')?.addEventListener('click', () => {
+    playSoftTap();
+    switchRoomPage('cinema');
+  });
+
+  document.getElementById('btn-scroll-to-chat')?.addEventListener('click', () => {
+    document.getElementById('home-chat-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('home-hero-img')?.addEventListener('click', () => {
+    openImageLightbox('/space-bg.jpg', 'Adam & Lina — Our Space');
+  });
+
+  document.querySelectorAll('.gallery-photo-card').forEach(card => {
+    card.addEventListener('click', () => {
+      openImageLightbox(card.dataset.photo, card.dataset.caption || '');
+    });
+  });
+
   const selfPill = document.getElementById('self-presence-pill');
   const statusPopover = document.getElementById('status-popover');
   const settingsBtn = document.getElementById('btn-settings');
@@ -594,6 +683,7 @@ function setMobileViewMode(view) {
 }
 
 function isChatCurrentlyHidden() {
+  if (activeRoomPage === 'home') return false;
   const roomBody = document.getElementById('room-body');
   if (roomBody.classList.contains('theater-mode') && window.innerWidth > 900) return true;
   if (window.innerWidth <= 900 && roomBody.getAttribute('data-mobile-view') === 'stage') return true;
@@ -880,6 +970,7 @@ function startChatSubscription() {
       chatMessages = messages;
       msgCount.textContent = messages.length;
       renderMessages(chatContainer, messages, user);
+      renderSharedMomentsFromChat(messages);
 
       if (newestFromPartner) {
         playMessageChime();
@@ -904,6 +995,26 @@ function startChatSubscription() {
       typingNameEl.textContent = who === 'adam' ? 'Adam is typing' : 'Lina is typing';
     }
   );
+}
+
+function renderSharedMomentsFromChat(messages) {
+  const wrap = document.getElementById('shared-moments-wrap');
+  const strip = document.getElementById('shared-moments-strip');
+  if (!wrap || !strip) return;
+
+  const photos = messages.filter(m => m.imageUrl).slice(-12).reverse();
+  wrap.classList.toggle('hidden', photos.length === 0);
+  if (photos.length === 0) return;
+
+  strip.innerHTML = '';
+  photos.forEach(p => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'shared-moment-thumb';
+    btn.innerHTML = `<img src="${p.imageUrl}" alt="Shared photo" loading="lazy" />`;
+    btn.addEventListener('click', () => openImageLightbox(p.imageUrl, p.text || `Shared by ${p.senderName}`));
+    strip.appendChild(btn);
+  });
 }
 
 function linkifyText(rawText) {
@@ -1071,6 +1182,7 @@ function renderMessages(container, messages, user) {
     if (watchYtBtn) {
       watchYtBtn.addEventListener('click', () => {
         const ytId = watchYtBtn.dataset.ytId;
+        switchRoomPage('cinema');
         switchSourceTab('youtube');
         setWatchSubMode('youtube');
         document.getElementById('youtube-url').value = `https://youtube.com/watch?v=${ytId}`;
@@ -1646,6 +1758,7 @@ function startScreenShareSubscription() {
 }
 
 function activateScreenshareView(isLocal, partnerName = '') {
+  switchRoomPage('cinema');
   switchSourceTab('screenshare');
   document.getElementById('player-placeholder').classList.add('hidden');
   document.getElementById('screenshare-player').classList.remove('hidden');
