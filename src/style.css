@@ -1471,6 +1471,8 @@ body.user-lina .mood-preset-btn.active { border-color: var(--lina-color); backgr
   margin-bottom: 4px;
 }
 .oauth-desc { font-size: 0.76rem; color: var(--text-secondary); line-height: 1.45; }
+.oauth-desc a { color: #86efac; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+.oauth-desc a:hover { color: #bbf7d0; }
 .oauth-desc code {
   font-family: var(--font-mono);
   font-size: 0.72rem;
