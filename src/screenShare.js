@@ -32,7 +32,7 @@ const servers = {
   iceCandidatePoolSize: 10
 };
 
-export async function startScreenSharing(onLocalStream, onRemoteStream, onStateChange) {
+export async function startScreenSharing(onLocalStream, onEnded, onStateChange) {
   const user = getCurrentUser();
   if (!user) return;
 
@@ -44,50 +44,45 @@ export async function startScreenSharing(onLocalStream, onRemoteStream, onStateC
       },
       audio: true
     });
-    onLocalStream(localStream);
+    if (onLocalStream) onLocalStream(localStream);
 
     // 2. Setup Peer Connection
     peerConnection = new RTCPeerConnection(servers);
-    
-    // Add local tracks to peer connection
+    const pendingRemoteCandidates = [];
+
     localStream.getTracks().forEach(track => {
       peerConnection.addTrack(track, localStream);
     });
 
-    // Handle remote tracks
-    peerConnection.ontrack = (event) => {
-      if (onRemoteStream && event.streams[0]) {
-        onRemoteStream(event.streams[0]);
+    peerConnection.onconnectionstatechange = () => {
+      if (onStateChange && peerConnection) {
+        onStateChange(peerConnection.connectionState);
       }
     };
 
-    // Track state changes
-    peerConnection.onconnectionstatechange = () => {
-      if (onStateChange) onStateChange(peerConnection.connectionState);
-    };
-
-    // Listen for browser "Stop sharing" button click
-    localStream.getVideoTracks()[0].addEventListener('ended', () => {
-      stopScreenSharing();
-    });
+    // Listen for browser native "Stop sharing" bar click
+    const videoTrack = localStream.getVideoTracks()[0];
+    if (videoTrack) {
+      videoTrack.addEventListener('ended', async () => {
+        await stopScreenSharing();
+        if (onEnded) onEnded();
+      });
+    }
 
     // 3. Signaling setup
     callDocRef = doc(db, 'calls', 'screen-share');
     const senderCandidatesRef = collection(db, 'calls', 'screen-share', 'senderCandidates');
     const receiverCandidatesRef = collection(db, 'calls', 'screen-share', 'receiverCandidates');
 
-    // Clean up any old connection leftovers first
     await deleteCollectionDocs('calls/screen-share/senderCandidates');
     await deleteCollectionDocs('calls/screen-share/receiverCandidates');
 
-    // Gather ICE Candidates
     peerConnection.onicecandidate = (event) => {
       if (event.candidate) {
-        addDoc(senderCandidatesRef, event.candidate.toJSON());
+        addDoc(senderCandidatesRef, event.candidate.toJSON()).catch(() => {});
       }
     };
 
-    // Create Offer
     const offerDescription = await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offerDescription);
 
@@ -101,15 +96,23 @@ export async function startScreenSharing(onLocalStream, onRemoteStream, onStateC
       sender: user.key,
       senderName: user.name,
       active: true,
-      createdAt: new Date().getTime()
+      createdAt: Date.now()
     });
 
     // Listen for Remote Answer
-    unsubscribeCall = onSnapshot(callDocRef, (snapshot) => {
+    unsubscribeCall = onSnapshot(callDocRef, async (snapshot) => {
       const data = snapshot.data();
       if (peerConnection && !peerConnection.currentRemoteDescription && data?.answer) {
-        const answerDescription = new RTCSessionDescription(data.answer);
-        peerConnection.setRemoteDescription(answerDescription);
+        try {
+          const answerDescription = new RTCSessionDescription(data.answer);
+          await peerConnection.setRemoteDescription(answerDescription);
+          while (pendingRemoteCandidates.length > 0) {
+            const c = pendingRemoteCandidates.shift();
+            await peerConnection.addIceCandidate(c).catch(() => {});
+          }
+        } catch (err) {
+          console.error('Error setting remote answer:', err);
+        }
       }
     });
 
@@ -118,14 +121,18 @@ export async function startScreenSharing(onLocalStream, onRemoteStream, onStateC
       snapshot.docChanges().forEach((change) => {
         if (change.type === 'added' && peerConnection) {
           const candidate = new RTCIceCandidate(change.doc.data());
-          peerConnection.addIceCandidate(candidate).catch(e => console.error(e));
+          if (peerConnection.currentRemoteDescription) {
+            peerConnection.addIceCandidate(candidate).catch(() => {});
+          } else {
+            pendingRemoteCandidates.push(candidate);
+          }
         }
       });
     });
 
   } catch (err) {
     console.error('Error starting screen share:', err);
-    stopScreenSharing();
+    await stopScreenSharing();
     throw err;
   }
 }
@@ -134,20 +141,20 @@ export function listenForIncomingShare(onStream, onEnd) {
   const user = getCurrentUser();
   if (!user) return () => {};
 
-  const callDocRef = doc(db, 'calls', 'screen-share');
+  const docRef = doc(db, 'calls', 'screen-share');
   const senderCandidatesRef = collection(db, 'calls', 'screen-share', 'senderCandidates');
   const receiverCandidatesRef = collection(db, 'calls', 'screen-share', 'receiverCandidates');
 
   let receiverConnection = null;
 
-  const unsubscribe = onSnapshot(callDocRef, async (snapshot) => {
+  const unsubscribe = onSnapshot(docRef, async (snapshot) => {
     const data = snapshot.data();
 
-    // If a call is active and started by someone else
-    if (data?.active && data.sender !== user.key) {
+    if (data?.active && data.sender !== user.key && data.offer) {
       if (!receiverConnection) {
         receiverConnection = new RTCPeerConnection(servers);
-        peerConnection = receiverConnection; // keep track globally for stop/disconnect
+        peerConnection = receiverConnection;
+        const pendingCandidates = [];
 
         receiverConnection.ontrack = (event) => {
           if (event.streams[0]) {
@@ -156,43 +163,55 @@ export function listenForIncomingShare(onStream, onEnd) {
         };
 
         receiverConnection.onconnectionstatechange = () => {
+          if (!receiverConnection) return;
           if (receiverConnection.connectionState === 'disconnected' || receiverConnection.connectionState === 'failed') {
             stopIncomingShare(onEnd);
             receiverConnection = null;
           }
         };
 
-        // Gather ICE Candidates from receiver and save them to receiverCandidates subcollection
         receiverConnection.onicecandidate = (event) => {
           if (event.candidate) {
-            addDoc(receiverCandidatesRef, event.candidate.toJSON());
+            addDoc(receiverCandidatesRef, event.candidate.toJSON()).catch(() => {});
           }
         };
 
-        // Set Remote Offer
-        const offerDescription = new RTCSessionDescription(data.offer);
-        await receiverConnection.setRemoteDescription(offerDescription);
+        try {
+          const offerDescription = new RTCSessionDescription(data.offer);
+          await receiverConnection.setRemoteDescription(offerDescription);
 
-        // Create Answer
-        const answerDescription = await receiverConnection.createAnswer();
-        await receiverConnection.setLocalDescription(answerDescription);
+          const answerDescription = await receiverConnection.createAnswer();
+          await receiverConnection.setLocalDescription(answerDescription);
 
-        const answer = {
-          sdp: answerDescription.sdp,
-          type: answerDescription.type
-        };
-
-        await updateDoc(callDocRef, { answer });
-
-        // Listen for Sender ICE Candidates
-        unsubscribeSenderCandidates = onSnapshot(senderCandidatesRef, (snapshot) => {
-          snapshot.docChanges().forEach((change) => {
-            if (change.type === 'added' && receiverConnection) {
-              const candidate = new RTCIceCandidate(change.doc.data());
-              receiverConnection.addIceCandidate(candidate).catch(e => console.error(e));
+          await updateDoc(docRef, {
+            answer: {
+              sdp: answerDescription.sdp,
+              type: answerDescription.type
             }
           });
-        });
+
+          while (pendingCandidates.length > 0) {
+            const c = pendingCandidates.shift();
+            await receiverConnection.addIceCandidate(c).catch(() => {});
+          }
+
+          unsubscribeSenderCandidates = onSnapshot(senderCandidatesRef, (snap) => {
+            snap.docChanges().forEach((change) => {
+              if (change.type === 'added' && receiverConnection) {
+                const candidate = new RTCIceCandidate(change.doc.data());
+                if (receiverConnection.currentRemoteDescription) {
+                  receiverConnection.addIceCandidate(candidate).catch(() => {});
+                } else {
+                  pendingCandidates.push(candidate);
+                }
+              }
+            });
+          });
+        } catch (err) {
+          console.error('Error handling incoming screen share:', err);
+          stopIncomingShare(onEnd);
+          receiverConnection = null;
+        }
       }
     } else {
       if (receiverConnection) {
@@ -206,6 +225,7 @@ export function listenForIncomingShare(onStream, onEnd) {
     unsubscribe();
     if (receiverConnection) {
       stopIncomingShare(onEnd);
+      receiverConnection = null;
     }
   };
 }
@@ -216,7 +236,7 @@ function stopIncomingShare(onEnd) {
     unsubscribeSenderCandidates = null;
   }
   if (peerConnection) {
-    peerConnection.close();
+    try { peerConnection.close(); } catch { /* ignore */ }
     peerConnection = null;
   }
   if (onEnd) onEnd();
@@ -253,7 +273,7 @@ export async function stopScreenSharing() {
   }
 
   if (peerConnection) {
-    peerConnection.close();
+    try { peerConnection.close(); } catch { /* ignore */ }
     peerConnection = null;
   }
 }
@@ -261,7 +281,7 @@ export async function stopScreenSharing() {
 async function deleteCollectionDocs(path) {
   try {
     const querySnapshot = await getDocs(collection(db, path));
-    const promises = querySnapshot.docs.map(doc => deleteDoc(doc.ref));
+    const promises = querySnapshot.docs.map(d => deleteDoc(d.ref));
     await Promise.all(promises);
   } catch (err) {
     console.error(`Error deleting collection docs for ${path}:`, err);
