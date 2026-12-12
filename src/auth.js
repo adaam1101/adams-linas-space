@@ -30,14 +30,14 @@ export const USERS = {
 };
 
 export const MOOD_PRESETS = [
-  { emoji: '🍿', label: 'Ready to watch' },
-  { emoji: '💕', label: 'Missing you' },
-  { emoji: '☕', label: 'Cozy mood' },
-  { emoji: '🎧', label: 'Listening & vibing' },
-  { emoji: '🎨', label: 'Feeling creative' },
-  { emoji: '🌙', label: 'Late night chill' },
-  { emoji: '✨', label: 'Happy to be here' },
-  { emoji: '😴', label: 'Sleepy cozy' }
+  { dot: '#a78bfa', label: 'Ready to watch' },
+  { dot: '#f472b6', label: 'Missing you' },
+  { dot: '#fbbf24', label: 'Cozy mood' },
+  { dot: '#38bdf8', label: 'Listening' },
+  { dot: '#34d399', label: 'Feeling creative' },
+  { dot: '#818cf8', label: 'Late night' },
+  { dot: '#fb7185', label: 'Just chilling' },
+  { dot: '#94a3b8', label: 'Sleepy' }
 ];
 
 const HEARTBEAT_INTERVAL_MS = 20000;
@@ -114,13 +114,13 @@ export async function login(userKey, password) {
   } catch (err) {
     console.error('Login error:', err.code, err.message);
     if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential' || err.code === 'auth/invalid-password') {
-      throw new Error('Wrong password! Try again ✨');
+      throw new Error('Incorrect password. Please try again.');
     }
     if (err.code === 'auth/user-not-found') {
       throw new Error('Account not found in Firebase Auth.');
     }
     if (err.code === 'auth/too-many-requests') {
-      throw new Error('Too many attempts! Wait a minute and try again 🕐');
+      throw new Error('Too many attempts. Wait a minute and try again.');
     }
     throw new Error(`Login error: ${err.code || err.message}`);
   }

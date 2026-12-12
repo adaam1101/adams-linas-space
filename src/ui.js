@@ -23,9 +23,8 @@ export function applyTheme(themeId) {
 export function showToast({
   title = '',
   message = '',
-  icon = '✨',
   variant = 'default', // 'default' | 'love' | 'online' | 'error' | 'success'
-  duration = 3800,
+  duration = 3600,
   actionLabel = null,
   onAction = null
 } = {}) {
@@ -40,9 +39,8 @@ export function showToast({
   const toast = document.createElement('div');
   toast.className = `toast toast-${variant}`;
 
-  const iconEl = document.createElement('span');
-  iconEl.className = 'toast-icon';
-  iconEl.textContent = icon;
+  const dotEl = document.createElement('span');
+  dotEl.className = `toast-indicator indicator-${variant}`;
 
   const bodyEl = document.createElement('div');
   bodyEl.className = 'toast-body';
@@ -60,7 +58,7 @@ export function showToast({
     bodyEl.appendChild(msgEl);
   }
 
-  toast.appendChild(iconEl);
+  toast.appendChild(dotEl);
   toast.appendChild(bodyEl);
 
   if (actionLabel && typeof onAction === 'function') {
